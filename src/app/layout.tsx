@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Liga Premier 2025",
-  description: "Aplicación de gestión de liga deportiva - Liga Premier 2025",
+  title: "Liga de Béisbol 2025",
+  description: "Aplicación de gestión de la Liga de Béisbol 2025 - Estadísticas, calendario y más",
   icons: {
     icon: "https://z-cdn.chatglm.cn/z-ai/static/logo.svg",
   },

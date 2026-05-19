@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { fetchMatches, type MatchData } from '@/lib/api'
+import { fetchMatches, type MatchData, type MatchEventData } from '@/lib/api'
 import { useAppStore } from '@/lib/store'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -11,6 +11,45 @@ import { Calendar, Clock, Zap } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+
+const EVENT_ICONS: Record<string, string> = {
+  HOME_RUN: '⚾',
+  DOUBLE: '⚾',
+  TRIPLE: '⚾',
+  HIT: '⚾',
+  RBI: '🎯',
+  STOLEN_BASE: '💨',
+  STRIKEOUT: '🔥',
+  WALK: '🚶',
+  HIT_BY_PITCH: '🤕',
+  SAC_FLY: '🪰',
+  COMPLETE_GAME: '⭐',
+  SHUTOUT: '⭐',
+  SAVE: '🛡️',
+  ERROR: '❌',
+}
+
+const EVENT_LABELS: Record<string, string> = {
+  HOME_RUN: 'HR',
+  DOUBLE: '2B',
+  TRIPLE: '3B',
+  HIT: 'H',
+  RBI: 'RBI',
+  STOLEN_BASE: 'SB',
+  STRIKEOUT: 'K',
+  WALK: 'BB',
+  HIT_BY_PITCH: 'HBP',
+  SAC_FLY: 'SF',
+  COMPLETE_GAME: 'CG',
+  SHUTOUT: 'SHO',
+  SAVE: 'SV',
+  ERROR: 'E',
+}
+
+function inningLabel(inning: number): string {
+  const suffix = inning === 1 ? 'er' : 'a'
+  return `${inning}ª`
+}
 
 export default function CalendarioTab() {
   const { selectedRound, setSelectedRound } = useAppStore()
@@ -29,13 +68,6 @@ export default function CalendarioTab() {
   const activeRound = selectedRound || rounds[0]
 
   const filteredMatches = matches.filter(m => m.round === activeRound)
-
-  // Group matches by round for display
-  const matchesByRound = new Map<number, MatchData[]>()
-  for (const m of matches) {
-    if (!matchesByRound.has(m.round)) matchesByRound.set(m.round, [])
-    matchesByRound.get(m.round)!.push(m)
-  }
 
   return (
     <motion.div
@@ -69,7 +101,7 @@ export default function CalendarioTab() {
       <div className="flex items-center justify-between px-1">
         <h3 className="text-sm font-bold flex items-center gap-1.5">
           <Calendar className="h-4 w-4 text-green-500" />
-          Jornada {activeRound}
+          ⚾ Jornada {activeRound}
         </h3>
         <span className="text-xs text-muted-foreground">
           {filteredMatches.filter(m => m.status === 'FINISHED').length}/{filteredMatches.length} jugados
@@ -97,7 +129,11 @@ export default function CalendarioTab() {
 function MatchCard({ match, index }: { match: MatchData; index: number }) {
   const isFinished = match.status === 'FINISHED'
   const isLive = match.status === 'LIVE'
-  const matchDate = new Date(match.date)
+
+  // Key events for display
+  const keyEvents = match.events.filter(e =>
+    ['HOME_RUN', 'STOLEN_BASE', 'STRIKEOUT', 'RBI', 'TRIPLE', 'DOUBLE'].includes(e.eventType)
+  )
 
   return (
     <motion.div
@@ -128,67 +164,100 @@ function MatchCard({ match, index }: { match: MatchData; index: number }) {
               </Badge>
             )}
             <span className="text-[10px] text-muted-foreground">
-              {format(matchDate, "d MMM, HH:mm", { locale: es })}
+              {format(new Date(match.date), "d MMM, HH:mm", { locale: es })}
             </span>
           </div>
 
           {/* Match content */}
-          <div className="flex items-center">
-            {/* Home team */}
-            <div className="flex-1 flex items-center gap-2 justify-end">
-              <span className="text-sm font-medium text-right truncate">{match.homeTeam.shortName}</span>
-              <div
-                className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
-                style={{ backgroundColor: match.homeTeam.color + '20' }}
-              >
-                <div
-                  className="w-4 h-4 rounded-full"
-                  style={{ backgroundColor: match.homeTeam.color }}
-                />
+          {(isFinished || isLive) ? (
+            <div className="space-y-0">
+              {/* R H E Line Score */}
+              <div className="flex items-center">
+                <div className="flex-1">
+                  {/* Home team */}
+                  <div className="flex items-center gap-2 justify-end mb-0.5">
+                    <span className="text-sm font-medium text-right">{match.homeTeam.shortName}</span>
+                    <div
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: match.homeTeam.color }}
+                    />
+                  </div>
+                  {/* Away team */}
+                  <div className="flex items-center gap-2 justify-end">
+                    <span className="text-sm font-medium text-right">{match.awayTeam.shortName}</span>
+                    <div
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: match.awayTeam.color }}
+                    />
+                  </div>
+                </div>
+
+                <div className="mx-4 flex gap-3">
+                  {/* R column */}
+                  <div className="text-center">
+                    <p className="text-[10px] text-muted-foreground font-medium mb-0.5">R</p>
+                    <p className={`text-lg font-bold ${isLive ? 'text-green-600' : ''}`}>{match.homeScore}</p>
+                    <p className={`text-lg font-bold ${isLive ? 'text-green-600' : ''}`}>{match.awayScore}</p>
+                  </div>
+                  {/* H column */}
+                  <div className="text-center">
+                    <p className="text-[10px] text-muted-foreground font-medium mb-0.5">H</p>
+                    <p className="text-lg font-bold text-muted-foreground">{match.homeHits}</p>
+                    <p className="text-lg font-bold text-muted-foreground">{match.awayHits}</p>
+                  </div>
+                  {/* E column */}
+                  <div className="text-center">
+                    <p className="text-[10px] text-muted-foreground font-medium mb-0.5">E</p>
+                    <p className="text-lg font-bold text-muted-foreground">{match.homeErrors}</p>
+                    <p className="text-lg font-bold text-muted-foreground">{match.awayErrors}</p>
+                  </div>
+                </div>
               </div>
             </div>
+          ) : (
+            <div className="flex items-center">
+              {/* Home team */}
+              <div className="flex-1 flex items-center gap-2 justify-end">
+                <span className="text-sm font-medium text-right truncate">{match.homeTeam.shortName}</span>
+                <div
+                  className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: match.homeTeam.color + '20' }}
+                >
+                  <div
+                    className="w-4 h-4 rounded-full"
+                    style={{ backgroundColor: match.homeTeam.color }}
+                  />
+                </div>
+              </div>
 
-            {/* Score */}
-            <div className="mx-3 flex items-center gap-1.5 shrink-0">
-              {isFinished || isLive ? (
-                <>
-                  <span className={`text-xl font-bold ${isLive ? 'text-green-600' : ''}`}>
-                    {match.homeScore}
-                  </span>
-                  <span className="text-muted-foreground text-sm">-</span>
-                  <span className={`text-xl font-bold ${isLive ? 'text-green-600' : ''}`}>
-                    {match.awayScore}
-                  </span>
-                </>
-              ) : (
+              <div className="mx-3 shrink-0">
                 <span className="text-sm text-muted-foreground font-medium px-2">vs</span>
-              )}
-            </div>
-
-            {/* Away team */}
-            <div className="flex-1 flex items-center gap-2">
-              <div
-                className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
-                style={{ backgroundColor: match.awayTeam.color + '20' }}
-              >
-                <div
-                  className="w-4 h-4 rounded-full"
-                  style={{ backgroundColor: match.awayTeam.color }}
-                />
               </div>
-              <span className="text-sm font-medium truncate">{match.awayTeam.shortName}</span>
-            </div>
-          </div>
 
-          {/* Events */}
-          {(isFinished || isLive) && match.events.length > 0 && (
+              {/* Away team */}
+              <div className="flex-1 flex items-center gap-2">
+                <div
+                  className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: match.awayTeam.color + '20' }}
+                >
+                  <div
+                    className="w-4 h-4 rounded-full"
+                    style={{ backgroundColor: match.awayTeam.color }}
+                  />
+                </div>
+                <span className="text-sm font-medium truncate">{match.awayTeam.shortName}</span>
+              </div>
+            </div>
+          )}
+
+          {/* Key Events */}
+          {(isFinished || isLive) && keyEvents.length > 0 && (
             <div className="mt-2 pt-2 border-t flex flex-wrap gap-x-3 gap-y-1">
-              {match.events
-                .filter(e => e.eventType === 'GOAL')
-                .sort((a, b) => a.minute - b.minute)
+              {keyEvents
+                .sort((a, b) => a.inning - b.inning)
                 .map(event => (
                   <span key={event.id} className="text-[10px] text-muted-foreground">
-                    ⚽ {event.player.lastName} {event.minute}&apos;
+                    {EVENT_ICONS[event.eventType] || '⚾'} {EVENT_LABELS[event.eventType]} {event.player.lastName} ({inningLabel(event.inning)})
                   </span>
                 ))}
             </div>

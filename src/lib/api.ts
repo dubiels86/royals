@@ -1,4 +1,5 @@
-// Types
+// Types for Baseball League Management
+
 export interface TeamStanding {
   id: string
   name: string
@@ -6,15 +7,15 @@ export interface TeamStanding {
   color: string
   played: number
   won: number
-  drawn: number
   lost: number
-  goalsFor: number
-  goalsAgainst: number
-  goalDiff: number
-  points: number
+  pct: number       // winning percentage
+  runsFor: number
+  runsAgainst: number
+  runDiff: number
+  gamesBehind: number  // GB
 }
 
-export interface TopScorer {
+export interface TopHitter {
   id: string
   firstName: string
   lastName: string
@@ -22,18 +23,16 @@ export interface TopScorer {
   position: string
   teamName: string
   teamColor: string
-  goals: number
-  assists: number
+  homeRuns: number
+  rbi: number
+  avg: number
 }
 
 export interface LeagueData {
-  league: {
-    id: string
-    name: string
-    season: string
-  }
+  league: { id: string; name: string; season: string }
   standings: TeamStanding[]
-  topScorers: TopScorer[]
+  topHR: TopHitter[]
+  topRBI: TopHitter[]
 }
 
 export interface MatchData {
@@ -41,32 +40,23 @@ export interface MatchData {
   round: number
   date: string
   status: string
-  homeScore: number
+  homeScore: number   // runs
   awayScore: number
-  homeTeam: {
-    id: string
-    name: string
-    shortName: string
-    color: string
-  }
-  awayTeam: {
-    id: string
-    name: string
-    shortName: string
-    color: string
-  }
+  homeHits: number
+  awayHits: number
+  homeErrors: number
+  awayErrors: number
+  innings: number
+  homeTeam: { id: string; name: string; shortName: string; color: string }
+  awayTeam: { id: string; name: string; shortName: string; color: string }
   events: MatchEventData[]
 }
 
 export interface MatchEventData {
   id: string
   eventType: string
-  minute: number
-  player: {
-    id: string
-    firstName: string
-    lastName: string
-  }
+  inning: number
+  player: { id: string; firstName: string; lastName: string }
   teamId: string
 }
 
@@ -77,8 +67,10 @@ export interface TeamData {
   color: string
   playerCount: number
   won: number
-  drawn: number
   lost: number
+  pct: number
+  runsFor: number
+  runsAgainst: number
 }
 
 export interface TeamDetail {
@@ -92,16 +84,22 @@ export interface TeamDetail {
     opponentColor: string
     homeScore: number
     awayScore: number
+    homeHits: number
+    awayHits: number
+    homeErrors: number
+    awayErrors: number
     isHome: boolean
   }[]
   stats: {
     played: number
     won: number
-    drawn: number
     lost: number
-    goalsFor: number
-    goalsAgainst: number
-    cleanSheets: number
+    pct: number
+    runsFor: number
+    runsAgainst: number
+    runDiff: number
+    teamHR: number
+    teamRBI: number
   }
 }
 
@@ -111,17 +109,36 @@ export interface PlayerData {
   lastName: string
   number: number
   position: string
+  bats: string
+  throws: string
   nationality: string | null
   birthDate: string | null
   photo: string | null
   teamName: string
   teamColor: string
   teamId: string
-  goals: number
-  assists: number
-  yellowCards: number
-  redCards: number
-  matchesPlayed: number
+  // Batter stats
+  hits: number
+  doubles: number
+  triples: number
+  homeRuns: number
+  rbi: number
+  strikeouts: number
+  walks: number
+  stolenBases: number
+  avg: number
+  slg: number
+  obp: number
+  ops: number
+  atBats: number
+  // Pitcher stats
+  completeGames: number
+  shutouts: number
+  saves: number
+  era: number
+  inningsPitched: number
+  pitcherStrikeouts: number
+  isPitcher: boolean
 }
 
 export interface PlayerDetail extends PlayerData {
@@ -130,40 +147,30 @@ export interface PlayerDetail extends PlayerData {
     opponent: string
     opponentColor: string
     isHome: boolean
-    goals: number
-    assists: number
-    yellowCards: number
-    redCards: number
+    events: { eventType: string; inning: number }[]
   }[]
 }
 
 export interface StatsData {
-  totalGoals: number
-  avgGoalsPerMatch: number
+  totalRuns: number
+  totalHits: number
+  totalHR: number
+  totalStrikeouts: number
+  totalWalks: number
+  avgRunsPerGame: number
+  avgHitsPerGame: number
   matchesPlayed: number
   totalMatches: number
-  topScorers: {
-    id: string
-    firstName: string
-    lastName: string
-    teamName: string
-    teamColor: string
-    goals: number
-  }[]
-  topAssists: {
-    id: string
-    firstName: string
-    lastName: string
-    teamName: string
-    teamColor: string
-    assists: number
-  }[]
-  yellowCards: number
-  redCards: number
-  goalsByPosition: {
-    position: string
-    goals: number
-  }[]
+  topBattingAvg: { id: string; firstName: string; lastName: string; teamName: string; teamColor: string; avg: number; homeRuns: number; rbi: number }[]
+  topHR: { id: string; firstName: string; lastName: string; teamName: string; teamColor: string; homeRuns: number; rbi: number; avg: number }[]
+  topRBI: { id: string; firstName: string; lastName: string; teamName: string; teamColor: string; rbi: number; homeRuns: number; avg: number }[]
+  topSB: { id: string; firstName: string; lastName: string; teamName: string; teamColor: string; stolenBases: number }[]
+  topERA: { id: string; firstName: string; lastName: string; teamName: string; teamColor: string; era: number; pitcherStrikeouts: number; saves: number }[]
+  topStrikeouts: { id: string; firstName: string; lastName: string; teamName: string; teamColor: string; pitcherStrikeouts: number; era: number }[]
+  topSaves: { id: string; firstName: string; lastName: string; teamName: string; teamColor: string; saves: number }[]
+  runsByPosition: { position: string; runs: number }[]
+  homeWinPct: number
+  awayWinPct: number
 }
 
 // Fetch helpers

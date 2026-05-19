@@ -91,3 +91,57 @@ Stage Summary:
 - Loading skeletons for all views
 - Recharts for bar/pie charts
 - Bottom tab bar with active indicator animation
+
+---
+Task ID: 4
+Agent: Frontend Baseball Updater
+Task: Update all frontend tabs for baseball
+
+Work Log:
+- Updated /src/lib/api.ts - All TypeScript interfaces changed to baseball (TeamStanding with pct/GB/runsFor/runsAgainst, TopHitter with HR/RBI/AVG, MatchData with homeHits/awayHits/homeErrors/awayErrors/innings, PlayerData with full baseball stats, StatsData with baseball leader boards)
+- Updated /src/app/api/league/route.ts - Baseball standings with W-L-PCT, Games Behind, topHR, topRBI leaders
+- Updated /src/app/api/matches/route.ts - Added homeHits, awayHits, homeErrors, awayErrors, innings; changed minute→inning
+- Updated /src/app/api/teams/route.ts - W-L record, PCT, runsFor, runsAgainst
+- Updated /src/app/api/teams/[id]/route.ts - Baseball stats (pct, runDiff, teamHR, teamRBI), R-H-E in recent results, players grouped by baseball positions with bats/throws
+- Updated /src/app/api/players/route.ts - Full baseball stats (hits, doubles, triples, HR, RBI, strikeouts, walks, SB, AVG, SLG, OBP, OPS, ERA, pitcherStrikeouts, etc.)
+- Updated /src/app/api/players/[id]/route.ts - Baseball player detail with batter/pitcher stats and recent match events
+- Updated /src/app/api/stats/route.ts - Baseball stats (totalRuns, totalHits, totalHR, topBattingAvg, topHR, topRBI, topSB, topERA, topStrikeouts, topSaves, runsByPosition, homeWinPct, awayWinPct)
+- Updated /src/app/layout.tsx - Title changed to "Liga de Béisbol 2025"
+- Updated /src/app/page.tsx - Header with ⚾ icon and "Liga de Béisbol 2025"
+- Updated /src/components/tabs/liga-tab.tsx - Baseball standings (J/G/P/PCT/CA/CP/DC/GB), HR leaders, RBI leaders
+- Updated /src/components/tabs/calendario-tab.tsx - Baseball match cards with R-H-E line score, baseball event icons
+- Updated /src/components/tabs/equipos-tab.tsx - W-L-PCT record, position groups (Lanzadores/Receptores/Bases/Campocorto/Jardineros/DH), bats/throws info, R-H-E in results
+- Updated /src/components/tabs/jugadores-tab.tsx - Baseball position filters, batter stats (AVG/HR/RBI), pitcher stats (ERA/K/SV), full profile with batting/pitching grids
+- Updated /src/components/tabs/estadisticas-tab.tsx - Baseball stats overview, top AVG chart, HR/RBI/SB leaders, pitching leaders (ERA/K/SV), home vs away, runs by position pie chart
+
+Stage Summary:
+- All frontend components updated for baseball
+- All API routes updated to work with baseball Prisma schema (inning instead of minute, baseball event types)
+- All text in Spanish with baseball terminology
+- ESLint passes with zero errors
+- Dev server running and all endpoints returning correct baseball data
+
+---
+Task ID: 3
+Agent: API Routes Updater
+Task: Update all API routes for baseball stats
+
+Work Log:
+- Updated /src/app/api/league/route.ts - Baseball standings with W-L-PCT, Games Behind, top 10 HR hitters, top 10 RBI leaders, runsFor/runsAgainst/runDiff
+- Updated /src/app/api/matches/route.ts - Added status/teamId filters, homeHits/awayHits/homeErrors/awayErrors/innings, events ordered by inning, player position included
+- Updated /src/app/api/teams/route.ts - W-L record, runsFor/runsAgainst, hitsFor/hitsAgainst, playerCount
+- Updated /src/app/api/teams/[id]/route.ts - Full baseball team detail with players (bats/throws), recent results with R-H-E + result (W/L), team stats (pct, runDiff, teamAVG, teamHR, teamRBI)
+- Updated /src/app/api/players/route.ts - Full baseball player stats: batters get hits/doubles/triples/HR/RBI/BB/SO/SB/HBP/SF/AVG/SLG/OBP/OPS with deterministic AB padding; pitchers get SO/CG/SHO/SV; supports teamId/position/search filters
+- Updated /src/app/api/players/[id]/route.ts - Player profile with isPitcher flag, structured stats object (batter: G/AB/H/2B/3B/HR/RBI/BB/SO/SB/AVG/SLG/OBP/OPS; pitcher: G/W-L/ERA/SO/CG/SHO/SV/IP), last 5 recent matches with per-game events
+- Updated /src/app/api/stats/route.ts - League-wide stats: totals (runs/hits/HR/SO/BB), averages per game, top 15 AVG (min 20 AB), top 15 HR, top 15 RBI, top 10 SB, top 10 ERA, top 10 SO, top 10 saves, runs by position, home vs away win percentages
+- Regenerated Prisma client after schema changes
+- Cleared .next cache and restarted dev server
+- All 7 endpoints verified working with correct baseball data
+- ESLint passes with zero errors
+
+Stage Summary:
+- All API routes updated for baseball with correct stat computation
+- Standings use W-L-PCT-GB (no draws in baseball)
+- Player stats properly differentiate batters vs pitchers
+- Deterministic AB padding ensures realistic AVG/SLG/OBP values
+- Stats endpoint provides comprehensive league leaders and breakdowns

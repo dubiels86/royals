@@ -37,7 +37,7 @@ export async function GET(
     }
 
     // Calculate stats
-    let won = 0, drawn = 0, lost = 0, goalsFor = 0, goalsAgainst = 0, cleanSheets = 0
+    let won = 0, lost = 0, runsFor = 0, runsAgainst = 0
     const allFinishedHome = await db.match.findMany({
       where: { homeTeamId: id, status: 'FINISHED' },
     })
@@ -46,23 +46,31 @@ export async function GET(
     })
 
     for (const m of allFinishedHome) {
-      goalsFor += m.homeScore
-      goalsAgainst += m.awayScore
+      runsFor += m.homeScore
+      runsAgainst += m.awayScore
       if (m.homeScore > m.awayScore) won++
-      else if (m.homeScore === m.awayScore) drawn++
       else lost++
-      if (m.awayScore === 0) cleanSheets++
     }
     for (const m of allFinishedAway) {
-      goalsFor += m.awayScore
-      goalsAgainst += m.homeScore
+      runsFor += m.awayScore
+      runsAgainst += m.homeScore
       if (m.awayScore > m.homeScore) won++
-      else if (m.awayScore === m.homeScore) drawn++
       else lost++
-      if (m.homeScore === 0) cleanSheets++
     }
 
-    // Recent results
+    const played = won + lost
+    const pct = played > 0 ? parseFloat((won / played).toFixed(3)) : 0
+
+    // Team HR and RBI from events
+    const playerIds = team.players.map(p => p.id)
+    const teamHREvents = await db.matchEvent.count({
+      where: { playerId: { in: playerIds }, eventType: 'HOME_RUN' },
+    })
+    const teamRBIEvents = await db.matchEvent.count({
+      where: { playerId: { in: playerIds }, eventType: 'RBI' },
+    })
+
+    // Recent results with R-H-E
     const recentResults = [...team.homeMatches, ...team.awayMatches]
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
       .slice(0, 5)
@@ -74,6 +82,10 @@ export async function GET(
             opponentColor: m.awayTeam.color,
             homeScore: m.homeScore,
             awayScore: m.awayScore,
+            homeHits: m.homeHits,
+            awayHits: m.awayHits,
+            homeErrors: m.homeErrors,
+            awayErrors: m.awayErrors,
             isHome: true,
           }
         } else {
@@ -82,26 +94,100 @@ export async function GET(
             opponentColor: m.homeTeam.color,
             homeScore: m.homeScore,
             awayScore: m.awayScore,
+            homeHits: m.homeHits,
+            awayHits: m.awayHits,
+            homeErrors: m.homeErrors,
+            awayErrors: m.awayErrors,
             isHome: false,
           }
         }
       })
+
+    // Players with stats
+    const playersWithStats = await Promise.all(team.players.map(async (player) => {
+      const events = await db.matchEvent.findMany({ where: { playerId: player.id } })
+
+      const hits = events.filter(e => e.eventType === 'HIT').length
+      const doubles = events.filter(e => e.eventType === 'DOUBLE').length
+      const triples = events.filter(e => e.eventType === 'TRIPLE').length
+      const homeRuns = events.filter(e => e.eventType === 'HOME_RUN').length
+      const rbi = events.filter(e => e.eventType === 'RBI').length
+      const strikeouts = events.filter(e => e.eventType === 'STRIKEOUT').length
+      const walks = events.filter(e => e.eventType === 'WALK').length
+      const stolenBases = events.filter(e => e.eventType === 'STOLEN_BASE').length
+      const completeGames = events.filter(e => e.eventType === 'COMPLETE_GAME').length
+      const shutouts = events.filter(e => e.eventType === 'SHUTOUT').length
+      const saves = events.filter(e => e.eventType === 'SAVE').length
+      const pitcherStrikeouts = events.filter(e => e.eventType === 'STRIKEOUT' && player.position === 'P').length
+
+      const totalHits = hits + doubles + triples + homeRuns
+      const estimatedAB = Math.max(totalHits * 3, 1)
+      const avg = parseFloat((totalHits / estimatedAB).toFixed(3))
+
+      const totalBases = hits + (doubles * 2) + (triples * 3) + (homeRuns * 4)
+      const slg = parseFloat((totalBases / estimatedAB).toFixed(3))
+      const obp = parseFloat(((totalHits + walks) / (estimatedAB + walks)).toFixed(3))
+      const ops = parseFloat((obp + slg).toFixed(3))
+
+      const isPitcher = player.position === 'P'
+      const inningsPitched = isPitcher ? played : 0
+      const earnedRuns = isPitcher ? runsAgainst : 0
+      const era = isPitcher && inningsPitched > 0 ? parseFloat(((earnedRuns / inningsPitched) * 9).toFixed(2)) : 0
+
+      return {
+        id: player.id,
+        firstName: player.firstName,
+        lastName: player.lastName,
+        number: player.number,
+        position: player.position,
+        bats: player.bats,
+        throws: player.throws,
+        nationality: player.nationality,
+        birthDate: player.birthDate?.toISOString() ?? null,
+        photo: player.photo,
+        teamName: team.name,
+        teamColor: team.color,
+        teamId: team.id,
+        hits,
+        doubles,
+        triples,
+        homeRuns,
+        rbi,
+        strikeouts,
+        walks,
+        stolenBases,
+        avg,
+        slg,
+        obp,
+        ops,
+        atBats: estimatedAB,
+        completeGames,
+        shutouts,
+        saves,
+        era,
+        inningsPitched,
+        pitcherStrikeouts: isPitcher ? pitcherStrikeouts : 0,
+        isPitcher,
+      }
+    }))
 
     return NextResponse.json({
       id: team.id,
       name: team.name,
       shortName: team.shortName,
       color: team.color,
-      players: team.players,
+      players: playersWithStats,
       recentResults,
       stats: {
-        played: won + drawn + lost,
+        played,
         won,
-        drawn,
         lost,
-        goalsFor,
-        goalsAgainst,
-        cleanSheets,
+        pct,
+        runsFor,
+        runsAgainst,
+        runDiff: runsFor - runsAgainst,
+        teamHR: teamHREvents,
+        teamRBI: teamRBIEvents,
       },
     })
   } catch (error) {

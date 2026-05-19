@@ -46,10 +46,10 @@ export default function Home() {
           <div className="flex items-center justify-center py-3 px-4">
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-full bg-green-500 flex items-center justify-center">
-                <Trophy className="h-4 w-4 text-white" />
+                <span className="text-sm">⚾</span>
               </div>
               <div>
-                <h1 className="text-base font-bold leading-tight">Liga Premier 2025</h1>
+                <h1 className="text-base font-bold leading-tight">Liga de Béisbol 2025</h1>
                 <p className="text-[10px] text-muted-foreground leading-none">Temporada 2025</p>
               </div>
             </div>

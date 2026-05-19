@@ -10,22 +10,84 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
-import { Search, ArrowLeft, CircleUser, Target, Handshake, AlertTriangle, Square } from 'lucide-react'
+import { Search, ArrowLeft, Flame, Target, Zap, Shield } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 
 const POSITION_FILTERS = [
   { key: 'Todos', label: 'Todos' },
-  { key: 'GK', label: 'Portero' },
-  { key: 'DEF', label: 'Defensa' },
-  { key: 'MID', label: 'Mediocampista' },
-  { key: 'FWD', label: 'Delantero' },
+  { key: 'P', label: 'Lanzador' },
+  { key: 'C', label: 'Receptor' },
+  { key: '1B', label: '1B' },
+  { key: '2B', label: '2B' },
+  { key: '3B', label: '3B' },
+  { key: 'SS', label: 'SS' },
+  { key: 'LF', label: 'LF' },
+  { key: 'CF', label: 'CF' },
+  { key: 'RF', label: 'RF' },
+  { key: 'DH', label: 'DH' },
 ]
 
 const POSITION_LABELS: Record<string, string> = {
-  GK: 'Portero',
-  DEF: 'Defensa',
-  MID: 'Mediocampista',
-  FWD: 'Delantero',
+  P: 'Lanzador',
+  C: 'Receptor',
+  '1B': '1B',
+  '2B': '2B',
+  '3B': '3B',
+  SS: 'Campocorto',
+  LF: 'Jardinero Izq.',
+  CF: 'Jardinero Central',
+  RF: 'Jardinero Der.',
+  DH: 'Bateador Designado',
+}
+
+const BATS_LABELS: Record<string, string> = {
+  R: 'Derecha',
+  L: 'Zurda',
+  S: 'Switch',
+}
+
+const THROWS_LABELS: Record<string, string> = {
+  R: 'Derecha',
+  L: 'Zurda',
+}
+
+const EVENT_ICONS: Record<string, string> = {
+  HOME_RUN: '⚾',
+  DOUBLE: '⚾',
+  TRIPLE: '⚾',
+  HIT: '⚾',
+  RBI: '🎯',
+  STOLEN_BASE: '💨',
+  STRIKEOUT: '🔥',
+  WALK: '🚶',
+  HIT_BY_PITCH: '🤕',
+  SAC_FLY: '🪰',
+  COMPLETE_GAME: '⭐',
+  SHUTOUT: '⭐',
+  SAVE: '🛡️',
+  ERROR: '❌',
+}
+
+const EVENT_LABELS: Record<string, string> = {
+  HOME_RUN: 'HR',
+  DOUBLE: '2B',
+  TRIPLE: '3B',
+  HIT: 'H',
+  RBI: 'RBI',
+  STOLEN_BASE: 'SB',
+  STRIKEOUT: 'K',
+  WALK: 'BB',
+  HIT_BY_PITCH: 'HBP',
+  SAC_FLY: 'SF',
+  COMPLETE_GAME: 'CG',
+  SHUTOUT: 'SHO',
+  SAVE: 'SV',
+  ERROR: 'E',
+}
+
+function inningLabel(inning: number): string {
+  const suffix = inning === 1 ? 'er' : 'a'
+  return `${inning}ª`
 }
 
 export default function JugadoresTab() {
@@ -148,16 +210,29 @@ function PlayerCard({ player, index, onClick }: { player: PlayerData; index: num
             </div>
 
             {/* Stats */}
-            <div className="flex items-center gap-3 shrink-0">
-              <div className="text-center">
-                <p className="text-sm font-bold">{player.goals}</p>
-                <p className="text-[10px] text-muted-foreground">Goles</p>
+            {player.isPitcher ? (
+              <div className="flex items-center gap-3 shrink-0">
+                <div className="text-center">
+                  <p className="text-sm font-bold">{player.era.toFixed(2)}</p>
+                  <p className="text-[10px] text-muted-foreground">ERA</p>
+                </div>
+                <div className="text-center">
+                  <p className="text-sm font-bold">{player.pitcherStrikeouts}</p>
+                  <p className="text-[10px] text-muted-foreground">K</p>
+                </div>
               </div>
-              <div className="text-center">
-                <p className="text-sm font-bold">{player.assists}</p>
-                <p className="text-[10px] text-muted-foreground">Asist.</p>
+            ) : (
+              <div className="flex items-center gap-3 shrink-0">
+                <div className="text-center">
+                  <p className="text-sm font-bold">{player.avg.toFixed(3).replace(/^0/, '')}</p>
+                  <p className="text-[10px] text-muted-foreground">AVG</p>
+                </div>
+                <div className="text-center">
+                  <p className="text-sm font-bold">{player.homeRuns}</p>
+                  <p className="text-[10px] text-muted-foreground">HR</p>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -207,6 +282,10 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
             <span>#{player.number}</span>
             <span>•</span>
             <span>{POSITION_LABELS[player.position] || player.position}</span>
+            <span>•</span>
+            <span>Batea: {BATS_LABELS[player.bats] || player.bats}</span>
+            <span>•</span>
+            <span>Lanza: {THROWS_LABELS[player.throws] || player.throws}</span>
           </div>
           <div className="flex items-center gap-1 mt-0.5">
             <div
@@ -221,7 +300,7 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
       {/* Personal info */}
       <Card className="rounded-2xl shadow-sm border-0">
         <CardContent className="p-4">
-          <div className="flex gap-4 text-sm">
+          <div className="flex gap-4 text-sm flex-wrap">
             {player.nationality && (
               <div>
                 <p className="text-xs text-muted-foreground">Nacionalidad</p>
@@ -234,23 +313,64 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
                 <p className="font-medium">{age} años</p>
               </div>
             )}
+            <div>
+              <p className="text-xs text-muted-foreground">Batea</p>
+              <p className="font-medium">{BATS_LABELS[player.bats] || player.bats}</p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">Lanza</p>
+              <p className="font-medium">{THROWS_LABELS[player.throws] || player.throws}</p>
+            </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Stats grid */}
-      <Card className="rounded-2xl shadow-sm border-0">
-        <CardContent className="p-4">
-          <h3 className="text-sm font-bold mb-3">Estadísticas</h3>
-          <div className="grid grid-cols-3 gap-3">
-            <StatBox icon={<Target className="h-4 w-4" />} label="Goles" value={player.goals} color="text-green-600" />
-            <StatBox icon={<Handshake className="h-4 w-4" />} label="Asistencias" value={player.assists} color="text-blue-600" />
-            <StatBox icon={<AlertTriangle className="h-4 w-4" />} label="Amarillas" value={player.yellowCards} color="text-yellow-600" />
-            <StatBox icon={<Square className="h-4 w-4" />} label="Rojas" value={player.redCards} color="text-red-600" />
-            <StatBox icon={<CircleUser className="h-4 w-4" />} label="Partidos" value={player.matchesPlayed} />
-          </div>
-        </CardContent>
-      </Card>
+      {/* Batter Stats */}
+      {!player.isPitcher && (
+        <Card className="rounded-2xl shadow-sm border-0">
+          <CardContent className="p-4">
+            <h3 className="text-sm font-bold mb-3 flex items-center gap-1.5">
+              <Target className="h-4 w-4 text-green-500" />
+              Estadísticas de Bateo
+            </h3>
+            <div className="grid grid-cols-4 gap-2">
+              <StatBox label="AVG" value={player.avg.toFixed(3).replace(/^0/, '')} color="text-green-600" />
+              <StatBox label="HR" value={player.homeRuns} icon={<Flame className="h-3.5 w-3.5" />} color="text-green-600" />
+              <StatBox label="RBI" value={player.rbi} icon={<Target className="h-3.5 w-3.5" />} color="text-green-600" />
+              <StatBox label="H" value={player.hits} />
+              <StatBox label="2B" value={player.doubles} />
+              <StatBox label="3B" value={player.triples} />
+              <StatBox label="BB" value={player.walks} />
+              <StatBox label="SO" value={player.strikeouts} color="text-red-500" />
+              <StatBox label="SB" value={player.stolenBases} icon={<Zap className="h-3.5 w-3.5" />} />
+              <StatBox label="SLG" value={player.slg.toFixed(3).replace(/^0/, '')} />
+              <StatBox label="OBP" value={player.obp.toFixed(3).replace(/^0/, '')} />
+              <StatBox label="OPS" value={player.ops.toFixed(3).replace(/^0/, '')} color="text-green-600" />
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Pitcher Stats */}
+      {player.isPitcher && (
+        <Card className="rounded-2xl shadow-sm border-0">
+          <CardContent className="p-4">
+            <h3 className="text-sm font-bold mb-3 flex items-center gap-1.5">
+              <Shield className="h-4 w-4 text-green-500" />
+              Estadísticas de Pitcheo
+            </h3>
+            <div className="grid grid-cols-3 gap-2">
+              <StatBox label="ERA" value={player.era.toFixed(2)} color="text-green-600" />
+              <StatBox label="K" value={player.pitcherStrikeouts} icon={<Flame className="h-3.5 w-3.5" />} color="text-green-600" />
+              <StatBox label="SV" value={player.saves} icon={<Shield className="h-3.5 w-3.5" />} />
+              <StatBox label="J" value={player.inningsPitched} />
+              <StatBox label="IP" value={player.inningsPitched} />
+              <StatBox label="CG" value={player.completeGames} />
+              <StatBox label="SHO" value={player.shutouts} />
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Recent Matches */}
       {player.recentMatches.length > 0 && (
@@ -269,28 +389,23 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
                       {match.isHome ? 'vs' : '@'} {match.opponent}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    {match.goals > 0 && (
-                      <Badge className="bg-green-100 text-green-700 text-[10px] px-1.5">
-                        ⚽ {match.goals}
+                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                    {match.events.map((event, j) => (
+                      <Badge
+                        key={j}
+                        variant="secondary"
+                        className={`text-[10px] px-1.5 ${
+                          event.eventType === 'HOME_RUN' ? 'bg-green-100 text-green-700' :
+                          event.eventType === 'STRIKEOUT' ? 'bg-red-100 text-red-700' :
+                          event.eventType === 'RBI' ? 'bg-amber-100 text-amber-700' :
+                          event.eventType === 'STOLEN_BASE' ? 'bg-blue-100 text-blue-700' :
+                          'bg-gray-100 text-gray-600'
+                        }`}
+                      >
+                        {EVENT_ICONS[event.eventType]} {EVENT_LABELS[event.eventType]} ({inningLabel(event.inning)})
                       </Badge>
-                    )}
-                    {match.assists > 0 && (
-                      <Badge className="bg-blue-100 text-blue-700 text-[10px] px-1.5">
-                        🅰️ {match.assists}
-                      </Badge>
-                    )}
-                    {match.yellowCards > 0 && (
-                      <Badge className="bg-yellow-100 text-yellow-700 text-[10px] px-1.5">
-                        🟨 {match.yellowCards}
-                      </Badge>
-                    )}
-                    {match.redCards > 0 && (
-                      <Badge className="bg-red-100 text-red-700 text-[10px] px-1.5">
-                        🟥 {match.redCards}
-                      </Badge>
-                    )}
-                    {match.goals === 0 && match.assists === 0 && match.yellowCards === 0 && match.redCards === 0 && (
+                    ))}
+                    {match.events.length === 0 && (
                       <span className="text-xs text-muted-foreground">Sin eventos</span>
                     )}
                   </div>
@@ -304,11 +419,11 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
   )
 }
 
-function StatBox({ icon, label, value, color }: { icon: React.ReactNode; label: string; value: number; color?: string }) {
+function StatBox({ icon, label, value, color }: { icon?: React.ReactNode; label: string; value: string | number; color?: string }) {
   return (
     <div className="text-center p-2 rounded-xl bg-gray-50">
-      <div className={`mx-auto mb-1 flex justify-center ${color || 'text-muted-foreground'}`}>{icon}</div>
-      <p className={`text-lg font-bold ${color || ''}`}>{value}</p>
+      <div className={`mx-auto mb-0.5 flex justify-center ${color || 'text-muted-foreground'}`}>{icon}</div>
+      <p className={`text-sm font-bold ${color || ''}`}>{value}</p>
       <p className="text-[10px] text-muted-foreground">{label}</p>
     </div>
   )
@@ -352,7 +467,7 @@ function PlayerDetailSkeleton() {
       <Card className="rounded-2xl shadow-sm border-0">
         <CardContent className="p-4">
           <div className="grid grid-cols-3 gap-3">
-            {Array.from({ length: 5 }).map((_, i) => (
+            {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="text-center">
                 <Skeleton className="h-6 w-8 mx-auto mb-1" />
                 <Skeleton className="h-3 w-10 mx-auto" />

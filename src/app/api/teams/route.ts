@@ -18,17 +18,22 @@ export async function GET() {
     })
 
     const result = teams.map(team => {
-      let won = 0, drawn = 0, lost = 0
+      let won = 0, lost = 0, runsFor = 0, runsAgainst = 0
       for (const m of team.homeMatches) {
+        runsFor += m.homeScore
+        runsAgainst += m.awayScore
         if (m.homeScore > m.awayScore) won++
-        else if (m.homeScore === m.awayScore) drawn++
         else lost++
       }
       for (const m of team.awayMatches) {
+        runsFor += m.awayScore
+        runsAgainst += m.homeScore
         if (m.awayScore > m.homeScore) won++
-        else if (m.awayScore === m.homeScore) drawn++
         else lost++
       }
+      const played = won + lost
+      const pct = played > 0 ? parseFloat((won / played).toFixed(3)) : 0
+
       return {
         id: team.id,
         name: team.name,
@@ -36,8 +41,10 @@ export async function GET() {
         color: team.color,
         playerCount: team._count.players,
         won,
-        drawn,
         lost,
+        pct,
+        runsFor,
+        runsAgainst,
       }
     })
 

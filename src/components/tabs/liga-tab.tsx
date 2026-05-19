@@ -6,15 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Trophy, TrendingUp, TrendingDown } from 'lucide-react'
+import { Trophy, TrendingUp } from 'lucide-react'
 import { motion } from 'framer-motion'
-
-const POSITION_LABELS: Record<string, string> = {
-  GK: 'Portero',
-  DEF: 'Defensa',
-  MID: 'Mediocampista',
-  FWD: 'Delantero',
-}
 
 export default function LigaTab() {
   const { data, isLoading, error } = useQuery({
@@ -26,7 +19,7 @@ export default function LigaTab() {
   if (error) return <div className="p-4 text-center text-muted-foreground">Error al cargar datos de la liga</div>
   if (!data) return null
 
-  const { standings, topScorers } = data
+  const { standings, topHR, topRBI } = data
 
   return (
     <motion.div
@@ -39,7 +32,7 @@ export default function LigaTab() {
       <Card className="rounded-2xl shadow-sm border-0 bg-white">
         <CardHeader className="pb-2 pt-4 px-4">
           <CardTitle className="text-base font-bold flex items-center gap-2">
-            <Trophy className="h-4 w-4 text-green-500" />
+            <span>⚾</span>
             Tabla de Posiciones
           </CardTitle>
         </CardHeader>
@@ -48,16 +41,16 @@ export default function LigaTab() {
             <table className="w-full text-xs">
               <thead>
                 <tr className="text-muted-foreground border-b">
-                  <th className="text-center py-2 px-1 w-7">#</th>
+                  <th className="text-center py-2 px-0.5 w-6">#</th>
                   <th className="text-left py-2 px-1">Equipo</th>
-                  <th className="text-center py-2 px-1 w-7">PJ</th>
-                  <th className="text-center py-2 px-1 w-7">PG</th>
-                  <th className="text-center py-2 px-1 w-7">PE</th>
-                  <th className="text-center py-2 px-1 w-7">PP</th>
-                  <th className="text-center py-2 px-1 w-7">GF</th>
-                  <th className="text-center py-2 px-1 w-7">GC</th>
-                  <th className="text-center py-2 px-1 w-7">DG</th>
-                  <th className="text-center py-2 px-1 w-9 font-bold">PTS</th>
+                  <th className="text-center py-2 px-0.5 w-6">J</th>
+                  <th className="text-center py-2 px-0.5 w-6">G</th>
+                  <th className="text-center py-2 px-0.5 w-6">P</th>
+                  <th className="text-center py-2 px-0.5 w-8">PCT</th>
+                  <th className="text-center py-2 px-0.5 w-6">CA</th>
+                  <th className="text-center py-2 px-0.5 w-6">CP</th>
+                  <th className="text-center py-2 px-0.5 w-6">DC</th>
+                  <th className="text-center py-2 px-0.5 w-8">GB</th>
                 </tr>
               </thead>
               <tbody>
@@ -77,7 +70,7 @@ export default function LigaTab() {
                           : ''
                       }`}
                     >
-                      <td className="text-center py-2 px-1">
+                      <td className="text-center py-2 px-0.5">
                         <span
                           className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold ${
                             isTop4
@@ -99,16 +92,18 @@ export default function LigaTab() {
                           <span className="font-medium truncate text-[11px]">{team.name}</span>
                         </div>
                       </td>
-                      <td className="text-center py-2 px-1">{team.played}</td>
-                      <td className="text-center py-2 px-1 text-green-600 font-medium">{team.won}</td>
-                      <td className="text-center py-2 px-1">{team.drawn}</td>
-                      <td className="text-center py-2 px-1 text-red-500">{team.lost}</td>
-                      <td className="text-center py-2 px-1">{team.goalsFor}</td>
-                      <td className="text-center py-2 px-1">{team.goalsAgainst}</td>
-                      <td className={`text-center py-2 px-1 font-medium ${team.goalDiff > 0 ? 'text-green-600' : team.goalDiff < 0 ? 'text-red-500' : ''}`}>
-                        {team.goalDiff > 0 ? '+' : ''}{team.goalDiff}
+                      <td className="text-center py-2 px-0.5">{team.played}</td>
+                      <td className="text-center py-2 px-0.5 text-green-600 font-medium">{team.won}</td>
+                      <td className="text-center py-2 px-0.5 text-red-500">{team.lost}</td>
+                      <td className="text-center py-2 px-0.5 font-medium">{team.pct.toFixed(3).replace(/^0/, '')}</td>
+                      <td className="text-center py-2 px-0.5">{team.runsFor}</td>
+                      <td className="text-center py-2 px-0.5">{team.runsAgainst}</td>
+                      <td className={`text-center py-2 px-0.5 font-medium ${team.runDiff > 0 ? 'text-green-600' : team.runDiff < 0 ? 'text-red-500' : ''}`}>
+                        {team.runDiff > 0 ? '+' : ''}{team.runDiff}
                       </td>
-                      <td className="text-center py-2 px-1 font-bold text-sm">{team.points}</td>
+                      <td className="text-center py-2 px-0.5 text-muted-foreground">
+                        {team.gamesBehind === 0 ? '-' : team.gamesBehind}
+                      </td>
                     </tr>
                   )
                 })}
@@ -130,18 +125,18 @@ export default function LigaTab() {
         </CardContent>
       </Card>
 
-      {/* Top Scorers */}
+      {/* Top HR Leaders */}
       <Card className="rounded-2xl shadow-sm border-0 bg-white">
         <CardHeader className="pb-2 pt-4 px-4">
           <CardTitle className="text-base font-bold flex items-center gap-2">
             <TrendingUp className="h-4 w-4 text-green-500" />
-            Goleadores
+            Líderes de Jonrones
           </CardTitle>
         </CardHeader>
         <CardContent className="px-4 pb-4 space-y-2">
-          {topScorers.slice(0, 5).map((scorer, index) => (
+          {topHR.slice(0, 5).map((hitter, index) => (
             <motion.div
-              key={scorer.id}
+              key={hitter.id}
               initial={{ opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: index * 0.05 }}
@@ -157,21 +152,69 @@ export default function LigaTab() {
                   {index + 1}
                 </span>
                 <div>
-                  <p className="text-sm font-medium">{scorer.firstName} {scorer.lastName}</p>
+                  <p className="text-sm font-medium">{hitter.firstName} {hitter.lastName}</p>
                   <div className="flex items-center gap-1.5">
                     <div
                       className="w-2 h-2 rounded-full"
-                      style={{ backgroundColor: scorer.teamColor }}
+                      style={{ backgroundColor: hitter.teamColor }}
                     />
-                    <p className="text-xs text-muted-foreground">{scorer.teamName}</p>
+                    <p className="text-xs text-muted-foreground">{hitter.teamName}</p>
                   </div>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <Badge variant="secondary" className="bg-green-100 text-green-700 font-bold text-xs">
-                  {scorer.goals} ⚽
+                  {hitter.homeRuns} ⚾
                 </Badge>
-                <span className="text-xs text-muted-foreground">{scorer.assists} asist.</span>
+                <span className="text-xs text-muted-foreground">{hitter.rbi} RBI</span>
+              </div>
+            </motion.div>
+          ))}
+        </CardContent>
+      </Card>
+
+      {/* Top RBI Leaders */}
+      <Card className="rounded-2xl shadow-sm border-0 bg-white">
+        <CardHeader className="pb-2 pt-4 px-4">
+          <CardTitle className="text-base font-bold flex items-center gap-2">
+            <Trophy className="h-4 w-4 text-amber-500" />
+            Líderes de Impulsadas
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="px-4 pb-4 space-y-2">
+          {topRBI.slice(0, 5).map((hitter, index) => (
+            <motion.div
+              key={hitter.id}
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: index * 0.05 }}
+              className="flex items-center justify-between py-2 border-b last:border-0"
+            >
+              <div className="flex items-center gap-3">
+                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                  index === 0 ? 'bg-yellow-400 text-yellow-900' :
+                  index === 1 ? 'bg-gray-300 text-gray-700' :
+                  index === 2 ? 'bg-amber-600 text-white' :
+                  'bg-gray-100 text-muted-foreground'
+                }`}>
+                  {index + 1}
+                </span>
+                <div>
+                  <p className="text-sm font-medium">{hitter.firstName} {hitter.lastName}</p>
+                  <div className="flex items-center gap-1.5">
+                    <div
+                      className="w-2 h-2 rounded-full"
+                      style={{ backgroundColor: hitter.teamColor }}
+                    />
+                    <p className="text-xs text-muted-foreground">{hitter.teamName}</p>
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge variant="secondary" className="bg-amber-100 text-amber-700 font-bold text-xs">
+                  {hitter.rbi} RBI
+                </Badge>
+                <span className="text-xs text-muted-foreground">{hitter.homeRuns} HR</span>
               </div>
             </motion.div>
           ))}
@@ -192,7 +235,6 @@ function LigaSkeleton() {
               <Skeleton className="h-5 w-5 rounded-full" />
               <Skeleton className="h-4 w-28" />
               <div className="flex-1" />
-              <Skeleton className="h-4 w-6" />
               <Skeleton className="h-4 w-6" />
               <Skeleton className="h-4 w-6" />
               <Skeleton className="h-4 w-6" />

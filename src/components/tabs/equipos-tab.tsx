@@ -1,15 +1,35 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { fetchTeams, fetchTeamDetail, type TeamData, type TeamDetail } from '@/lib/api'
+import { fetchTeams, fetchTeamDetail, type TeamData, type TeamDetail, type PlayerData } from '@/lib/api'
 import { useAppStore } from '@/lib/store'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
-import { Users, ArrowLeft, Shield, TrendingUp, Target } from 'lucide-react'
+import { Users, ArrowLeft, TrendingUp, Target, Flame } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
+
+const POSITION_GROUPS: { key: string; label: string; positions: string[] }[] = [
+  { key: 'pitchers', label: 'Lanzadores', positions: ['P'] },
+  { key: 'catchers', label: 'Receptores', positions: ['C'] },
+  { key: 'bases', label: 'Bases', positions: ['1B', '2B', '3B'] },
+  { key: 'shortstop', label: 'Campocorto', positions: ['SS'] },
+  { key: 'outfield', label: 'Jardineros', positions: ['LF', 'CF', 'RF'] },
+  { key: 'dh', label: 'Bateador Designado', positions: ['DH'] },
+]
+
+const BATS_LABELS: Record<string, string> = {
+  R: 'Derecha',
+  L: 'Zurda',
+  S: 'Switch',
+}
+
+const THROWS_LABELS: Record<string, string> = {
+  R: 'Derecha',
+  L: 'Zurda',
+}
 
 export default function EquiposTab() {
   const { selectedTeamId, setSelectedTeamId } = useAppStore()
@@ -76,11 +96,11 @@ function TeamCard({ team, index, onClick }: { team: TeamData; index: number; onC
             <Badge variant="secondary" className="bg-green-100 text-green-700 text-[10px] px-1.5">
               {team.won}G
             </Badge>
-            <Badge variant="secondary" className="bg-gray-100 text-gray-600 text-[10px] px-1.5">
-              {team.drawn}E
-            </Badge>
             <Badge variant="secondary" className="bg-red-100 text-red-600 text-[10px] px-1.5">
               {team.lost}P
+            </Badge>
+            <Badge variant="secondary" className="bg-gray-100 text-gray-600 text-[10px] px-1.5">
+              {team.pct.toFixed(3).replace(/^0/, '')}
             </Badge>
           </div>
         </CardContent>
@@ -98,18 +118,11 @@ function TeamDetailPanel({ teamId, onBack }: { teamId: string; onBack: () => voi
   if (isLoading) return <TeamDetailSkeleton />
   if (!team) return <div className="p-4 text-center text-muted-foreground">Equipo no encontrado</div>
 
-  const positionLabels: Record<string, string> = {
-    GK: 'Porteros',
-    DEF: 'Defensas',
-    MID: 'Mediocampistas',
-    FWD: 'Delanteros',
-  }
-
-  const playersByPosition = new Map<string, typeof team.players>()
-  for (const p of team.players) {
-    if (!playersByPosition.has(p.position)) playersByPosition.set(p.position, [])
-    playersByPosition.get(p.position)!.push(p)
-  }
+  // Group players by position
+  const playersByGroup = POSITION_GROUPS.map(group => ({
+    ...group,
+    players: team.players.filter(p => group.positions.includes(p.position)),
+  })).filter(g => g.players.length > 0)
 
   return (
     <motion.div
@@ -143,16 +156,21 @@ function TeamDetailPanel({ teamId, onBack }: { teamId: string; onBack: () => voi
       <Card className="rounded-2xl shadow-sm border-0">
         <CardContent className="p-4">
           <div className="grid grid-cols-4 gap-3 text-center">
-            <StatItem label="PJ" value={team.stats.played} />
+            <StatItem label="J" value={team.stats.played} />
             <StatItem label="G" value={team.stats.won} color="text-green-600" />
-            <StatItem label="E" value={team.stats.drawn} />
             <StatItem label="P" value={team.stats.lost} color="text-red-500" />
+            <StatItem label="PCT" value={team.stats.pct.toFixed(3).replace(/^0/, '')} />
           </div>
           <Separator className="my-3" />
           <div className="grid grid-cols-3 gap-3 text-center">
-            <StatItem label="GF" value={team.stats.goalsFor} icon={<Target className="h-3 w-3" />} />
-            <StatItem label="GC" value={team.stats.goalsAgainst} />
-            <StatItem label="Portería a 0" value={team.stats.cleanSheets} icon={<Shield className="h-3 w-3" />} />
+            <StatItem label="CA" value={team.stats.runsFor} icon={<Target className="h-3 w-3" />} />
+            <StatItem label="CP" value={team.stats.runsAgainst} />
+            <StatItem label="DC" value={team.stats.runDiff > 0 ? `+${team.stats.runDiff}` : `${team.stats.runDiff}`} color={team.stats.runDiff > 0 ? 'text-green-600' : team.stats.runDiff < 0 ? 'text-red-500' : undefined} />
+          </div>
+          <Separator className="my-3" />
+          <div className="grid grid-cols-2 gap-3 text-center">
+            <StatItem label="HR" value={team.stats.teamHR} icon={<Flame className="h-3 w-3" />} />
+            <StatItem label="RBI" value={team.stats.teamRBI} />
           </div>
         </CardContent>
       </Card>
@@ -170,31 +188,48 @@ function TeamDetailPanel({ teamId, onBack }: { teamId: string; onBack: () => voi
                 const isWin = result.isHome
                   ? result.homeScore > result.awayScore
                   : result.awayScore > result.homeScore
-                const isDraw = result.homeScore === result.awayScore
+                const isLoss = result.isHome
+                  ? result.homeScore < result.awayScore
+                  : result.awayScore < result.homeScore
+
+                const teamRuns = result.isHome ? result.homeScore : result.awayScore
+                const teamHits = result.isHome ? result.homeHits : result.awayHits
+                const teamErrors = result.isHome ? result.homeErrors : result.awayErrors
+                const oppRuns = result.isHome ? result.awayScore : result.homeScore
+                const oppHits = result.isHome ? result.awayHits : result.homeHits
+                const oppErrors = result.isHome ? result.awayErrors : result.homeErrors
 
                 return (
-                  <div key={i} className="flex items-center justify-between py-1.5 border-b last:border-0">
-                    <div className="flex items-center gap-2">
-                      <div
-                        className="w-2.5 h-2.5 rounded-full"
-                        style={{ backgroundColor: result.opponentColor }}
-                      />
-                      <span className="text-xs text-muted-foreground">
-                        {result.isHome ? 'vs' : '@'}
-                      </span>
-                      <span className="text-sm">{result.opponent}</span>
+                  <div key={i} className="py-2 border-b last:border-0">
+                    <div className="flex items-center justify-between mb-1">
+                      <div className="flex items-center gap-2">
+                        <div
+                          className="w-2.5 h-2.5 rounded-full"
+                          style={{ backgroundColor: result.opponentColor }}
+                        />
+                        <span className="text-xs text-muted-foreground">
+                          {result.isHome ? 'vs' : '@'}
+                        </span>
+                        <span className="text-sm">{result.opponent}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold">{result.homeScore} - {result.awayScore}</span>
+                        <Badge
+                          className={`text-[10px] px-1.5 ${
+                            isWin ? 'bg-green-100 text-green-700' :
+                            isLoss ? 'bg-red-100 text-red-600' :
+                            'bg-gray-100 text-gray-600'
+                          }`}
+                        >
+                          {isWin ? 'G' : 'P'}
+                        </Badge>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold">{result.homeScore} - {result.awayScore}</span>
-                      <Badge
-                        className={`text-[10px] px-1.5 ${
-                          isWin ? 'bg-green-100 text-green-700' :
-                          isDraw ? 'bg-gray-100 text-gray-600' :
-                          'bg-red-100 text-red-600'
-                        }`}
-                      >
-                        {isWin ? 'G' : isDraw ? 'E' : 'P'}
-                      </Badge>
+                    {/* R-H-E line */}
+                    <div className="flex items-center gap-3 text-[10px] text-muted-foreground pl-5">
+                      <span>R {teamRuns}-{oppRuns}</span>
+                      <span>H {teamHits}-{oppHits}</span>
+                      <span>E {teamErrors}-{oppErrors}</span>
                     </div>
                   </div>
                 )
@@ -205,34 +240,32 @@ function TeamDetailPanel({ teamId, onBack }: { teamId: string; onBack: () => voi
       )}
 
       {/* Squad by Position */}
-      {['GK', 'DEF', 'MID', 'FWD'].map(pos => {
-        const players = playersByPosition.get(pos)
-        if (!players || players.length === 0) return null
-
-        return (
-          <Card key={pos} className="rounded-2xl shadow-sm border-0">
-            <CardContent className="p-4">
-              <h3 className="text-sm font-bold mb-2">{positionLabels[pos]}</h3>
-              <div className="space-y-1">
-                {players.map(player => (
-                  <div key={player.id} className="flex items-center justify-between py-1.5 border-b last:border-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono text-muted-foreground w-5 text-right">{player.number}</span>
-                      <span className="text-sm">{player.firstName} {player.lastName}</span>
-                    </div>
-                    <span className="text-xs text-muted-foreground">{player.nationality || ''}</span>
+      {playersByGroup.map(group => (
+        <Card key={group.key} className="rounded-2xl shadow-sm border-0">
+          <CardContent className="p-4">
+            <h3 className="text-sm font-bold mb-2">{group.label}</h3>
+            <div className="space-y-1">
+              {group.players.map(player => (
+                <div key={player.id} className="flex items-center justify-between py-1.5 border-b last:border-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-mono text-muted-foreground w-5 text-right">{player.number}</span>
+                    <span className="text-sm">{player.firstName} {player.lastName}</span>
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        )
-      })}
+                  <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                    <span>Batea: {BATS_LABELS[player.bats] || player.bats}</span>
+                    <span>Lanza: {THROWS_LABELS[player.throws] || player.throws}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      ))}
     </motion.div>
   )
 }
 
-function StatItem({ label, value, color, icon }: { label: string; value: number; color?: string; icon?: React.ReactNode }) {
+function StatItem({ label, value, color, icon }: { label: string; value: string | number; color?: string; icon?: React.ReactNode }) {
   return (
     <div>
       <p className={`text-lg font-bold ${color || ''}`}>{value}</p>

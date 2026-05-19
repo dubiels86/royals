@@ -18,9 +18,9 @@ export async function GET(request: NextRequest) {
         awayTeam: { select: { id: true, name: true, shortName: true, color: true } },
         events: {
           include: {
-            player: { select: { id: true, firstName: true, lastName: true } },
+            player: { select: { id: true, firstName: true, lastName: true, teamId: true } },
           },
-          orderBy: { minute: 'asc' },
+          orderBy: { inning: 'asc' },
         },
       },
       orderBy: [{ round: 'asc' }, { date: 'asc' }],
@@ -33,13 +33,18 @@ export async function GET(request: NextRequest) {
       status: m.status,
       homeScore: m.homeScore,
       awayScore: m.awayScore,
+      homeHits: m.homeHits,
+      awayHits: m.awayHits,
+      homeErrors: m.homeErrors,
+      awayErrors: m.awayErrors,
+      innings: m.innings,
       homeTeam: m.homeTeam,
       awayTeam: m.awayTeam,
       events: m.events.map(e => ({
         id: e.id,
         eventType: e.eventType,
-        minute: e.minute,
-        player: e.player,
+        inning: e.inning,
+        player: { id: e.player.id, firstName: e.player.firstName, lastName: e.player.lastName },
         teamId: e.player.teamId,
       })),
     }))
