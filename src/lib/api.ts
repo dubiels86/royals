@@ -126,6 +126,8 @@ export interface PlayerData {
   strikeouts: number
   walks: number
   stolenBases: number
+  hitByPitch: number
+  sacFlies: number
   avg: number
   slg: number
   obp: number

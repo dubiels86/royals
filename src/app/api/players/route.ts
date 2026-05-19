@@ -74,6 +74,8 @@ export async function GET(request: NextRequest) {
       const strikeouts = player.matchEvents.filter(e => e.eventType === 'STRIKEOUT').length
       const walks = player.matchEvents.filter(e => e.eventType === 'WALK').length
       const stolenBases = player.matchEvents.filter(e => e.eventType === 'STOLEN_BASE').length
+      const hitByPitch = player.matchEvents.filter(e => e.eventType === 'HIT_BY_PITCH').length
+      const sacFlies = player.matchEvents.filter(e => e.eventType === 'SAC_FLY').length
       const completeGames = player.matchEvents.filter(e => e.eventType === 'COMPLETE_GAME').length
       const shutouts = player.matchEvents.filter(e => e.eventType === 'SHUTOUT').length
       const saves = player.matchEvents.filter(e => e.eventType === 'SAVE').length
@@ -116,6 +118,8 @@ export async function GET(request: NextRequest) {
         strikeouts,
         walks,
         stolenBases,
+        hitByPitch,
+        sacFlies,
         avg,
         slg,
         obp,

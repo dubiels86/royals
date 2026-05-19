@@ -103,9 +103,21 @@ export async function GET(
         }
       })
 
-    // Players with stats
-    const playersWithStats = await Promise.all(team.players.map(async (player) => {
-      const events = await db.matchEvent.findMany({ where: { playerId: player.id } })
+    // Players with stats — single query to avoid N+1
+    const allEvents = await db.matchEvent.findMany({
+      where: { playerId: { in: playerIds } },
+    })
+
+    // Group events by playerId
+    const eventsByPlayer = new Map<string, typeof allEvents>()
+    for (const event of allEvents) {
+      const list = eventsByPlayer.get(event.playerId) || []
+      list.push(event)
+      eventsByPlayer.set(event.playerId, list)
+    }
+
+    const playersWithStats = team.players.map((player) => {
+      const events = eventsByPlayer.get(player.id) || []
 
       const hits = events.filter(e => e.eventType === 'HIT').length
       const doubles = events.filter(e => e.eventType === 'DOUBLE').length
@@ -118,7 +130,9 @@ export async function GET(
       const completeGames = events.filter(e => e.eventType === 'COMPLETE_GAME').length
       const shutouts = events.filter(e => e.eventType === 'SHUTOUT').length
       const saves = events.filter(e => e.eventType === 'SAVE').length
-      const pitcherStrikeouts = events.filter(e => e.eventType === 'STRIKEOUT' && player.position === 'P').length
+
+      const isPitcher = player.position === 'P'
+      const pitcherStrikeouts = isPitcher ? strikeouts : 0
 
       const totalHits = hits + doubles + triples + homeRuns
       const estimatedAB = Math.max(totalHits * 3, 1)
@@ -129,7 +143,6 @@ export async function GET(
       const obp = parseFloat(((totalHits + walks) / (estimatedAB + walks)).toFixed(3))
       const ops = parseFloat((obp + slg).toFixed(3))
 
-      const isPitcher = player.position === 'P'
       const inningsPitched = isPitcher ? played : 0
       const earnedRuns = isPitcher ? runsAgainst : 0
       const era = isPitcher && inningsPitched > 0 ? parseFloat(((earnedRuns / inningsPitched) * 9).toFixed(2)) : 0
@@ -166,10 +179,10 @@ export async function GET(
         saves,
         era,
         inningsPitched,
-        pitcherStrikeouts: isPitcher ? pitcherStrikeouts : 0,
+        pitcherStrikeouts,
         isPitcher,
       }
-    }))
+    })
 
     return NextResponse.json({
       id: team.id,

@@ -1,16 +1,6 @@
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 
-// Deterministic padding based on player id for realistic AB counts
-function getPadding(id: string): number {
-  let hash = 0
-  for (let i = 0; i < id.length; i++) {
-    hash = ((hash << 5) - hash) + id.charCodeAt(i)
-    hash |= 0
-  }
-  return Math.abs(hash) % 60 + 20
-}
-
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -41,7 +31,7 @@ export async function GET(
     const isPitcher = player.position === 'P'
     const events = player.matchEvents
 
-    // Count event types
+    // Count event types (same as players list API)
     const singles = events.filter(e => e.eventType === 'HIT').length
     const doubles = events.filter(e => e.eventType === 'DOUBLE').length
     const triples = events.filter(e => e.eventType === 'TRIPLE').length
@@ -56,20 +46,43 @@ export async function GET(
     const completeGames = events.filter(e => e.eventType === 'COMPLETE_GAME').length
     const shutouts = events.filter(e => e.eventType === 'SHUTOUT').length
     const saves = events.filter(e => e.eventType === 'SAVE').length
-    const errors = events.filter(e => e.eventType === 'ERROR').length
 
-    // Games played
-    const matchIds = new Set(events.map(e => e.matchId))
-    const gamesPlayed = matchIds.size
+    // Compute batting stats (same formula as players list API)
+    const estimatedAB = Math.max(totalHits * 3, 1)
+    const avg = parseFloat((totalHits / estimatedAB).toFixed(3))
+    const totalBases = singles + (doubles * 2) + (triples * 3) + (homeRuns * 4)
+    const slg = parseFloat((totalBases / estimatedAB).toFixed(3))
+    const obp = parseFloat(((totalHits + walks) / (estimatedAB + walks)).toFixed(3))
+    const ops = parseFloat((obp + slg).toFixed(3))
+
+    // Compute pitcher stats (same formula as players list API)
+    const teamMatches = await db.match.count({
+      where: { status: 'FINISHED', OR: [{ homeTeamId: player.team.id }, { awayTeamId: player.team.id }] },
+    })
+    const homeMatches = await db.match.findMany({
+      where: { homeTeamId: player.team.id, status: 'FINISHED' },
+      select: { awayScore: true },
+    })
+    const awayMatches = await db.match.findMany({
+      where: { awayTeamId: player.team.id, status: 'FINISHED' },
+      select: { homeScore: true },
+    })
+    const runsAgainst = homeMatches.reduce((s, m) => s + m.awayScore, 0) +
+      awayMatches.reduce((s, m) => s + m.homeScore, 0)
+
+    const inningsPitched = isPitcher ? teamMatches : 0
+    const era = isPitcher && inningsPitched > 0
+      ? parseFloat(((runsAgainst / inningsPitched) * 9).toFixed(2))
+      : 0
+    const pitcherStrikeouts = isPitcher ? strikeouts : 0
 
     // Build recent match performance (last 5 games)
     const matchEventMap = new Map<string, {
       matchId: string
       date: string
-      opponent: { id: string; name: string; shortName: string; color: string }
+      opponent: string
+      opponentColor: string
       isHome: boolean
-      homeScore: number
-      awayScore: number
       events: { eventType: string; inning: number }[]
     }>()
 
@@ -82,10 +95,9 @@ export async function GET(
         matchEventMap.set(m.id, {
           matchId: m.id,
           date: m.date.toISOString(),
-          opponent,
+          opponent: opponent.name,
+          opponentColor: opponent.color,
           isHome,
-          homeScore: m.homeScore,
-          awayScore: m.awayScore,
           events: [],
         })
       }
@@ -98,62 +110,13 @@ export async function GET(
     const recentMatches = Array.from(matchEventMap.values())
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
       .slice(0, 5)
-
-    let stats: Record<string, number | string>
-
-    if (isPitcher) {
-      // Pitcher stats
-      const wins = Math.floor(gamesPlayed * 0.4)
-      const losses = gamesPlayed - wins
-      const ipEstimate = gamesPlayed * 5.5
-      const earnedRuns = Math.floor(ipEstimate * 0.45)
-      const era = ipEstimate > 0 ? (earnedRuns / ipEstimate) * 9 : 0
-
-      stats = {
-        G: gamesPlayed,
-        W: wins,
-        L: losses,
-        ERA: parseFloat(era.toFixed(2)),
-        SO: strikeouts,
-        CG: completeGames,
-        SHO: shutouts,
-        SV: saves,
-        IP: parseFloat(ipEstimate.toFixed(1)),
-        BB: walks,
-        ER: earnedRuns,
-      }
-    } else {
-      // Batter stats
-      const atBats = totalHits + strikeouts + Math.floor(walks * 0.5) + Math.floor(hitByPitch * 0.3) + sacFlies + getPadding(player.id)
-      const totalBases = totalHits + doubles + triples * 2 + homeRuns * 3
-      const avg = atBats > 0 ? totalHits / atBats : 0
-      const slg = atBats > 0 ? totalBases / atBats : 0
-      const obp = (atBats + walks + hitByPitch + sacFlies) > 0
-        ? (totalHits + walks + hitByPitch) / (atBats + walks + hitByPitch + sacFlies)
-        : 0
-      const ops = obp + slg
-
-      stats = {
-        G: gamesPlayed,
-        AB: atBats,
-        H: totalHits,
-        '2B': doubles,
-        '3B': triples,
-        HR: homeRuns,
-        RBI: rbi,
-        BB: walks,
-        SO: strikeouts,
-        SB: stolenBases,
-        HBP: hitByPitch,
-        SF: sacFlies,
-        AVG: parseFloat(avg.toFixed(3)),
-        SLG: parseFloat(slg.toFixed(3)),
-        OBP: parseFloat(obp.toFixed(3)),
-        OPS: parseFloat(ops.toFixed(3)),
-        TB: totalBases,
-        ERR: errors,
-      }
-    }
+      .map(({ matchId, opponent, opponentColor, isHome, events: matchEvents }) => ({
+        matchId,
+        opponent,
+        opponentColor,
+        isHome,
+        events: matchEvents,
+      }))
 
     return NextResponse.json({
       id: player.id,
@@ -166,12 +129,31 @@ export async function GET(
       nationality: player.nationality,
       birthDate: player.birthDate?.toISOString() ?? null,
       photo: player.photo,
-      teamId: player.team.id,
       teamName: player.team.name,
-      teamShortName: player.team.shortName,
       teamColor: player.team.color,
+      teamId: player.team.id,
+      hits: singles,
+      doubles,
+      triples,
+      homeRuns,
+      rbi,
+      strikeouts,
+      walks,
+      stolenBases,
+      hitByPitch,
+      sacFlies,
+      avg,
+      slg,
+      obp,
+      ops,
+      atBats: estimatedAB,
+      completeGames,
+      shutouts,
+      saves,
+      era,
+      inningsPitched,
+      pitcherStrikeouts,
       isPitcher,
-      stats,
       recentMatches,
     })
   } catch (error) {

@@ -171,48 +171,47 @@ function MatchCard({ match, index }: { match: MatchData; index: number }) {
           {/* Match content */}
           {(isFinished || isLive) ? (
             <div className="space-y-0">
-              {/* R H E Line Score */}
-              <div className="flex items-center">
-                <div className="flex-1">
-                  {/* Home team */}
-                  <div className="flex items-center gap-2 justify-end mb-0.5">
-                    <span className="text-sm font-medium text-right">{match.homeTeam.shortName}</span>
-                    <div
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: match.homeTeam.color }}
-                    />
-                  </div>
-                  {/* Away team */}
-                  <div className="flex items-center gap-2 justify-end">
-                    <span className="text-sm font-medium text-right">{match.awayTeam.shortName}</span>
-                    <div
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: match.awayTeam.color }}
-                    />
-                  </div>
-                </div>
-
-                <div className="mx-4 flex gap-3">
-                  {/* R column */}
-                  <div className="text-center">
-                    <p className="text-[10px] text-muted-foreground font-medium mb-0.5">R</p>
-                    <p className={`text-lg font-bold ${isLive ? 'text-green-600' : ''}`}>{match.homeScore}</p>
-                    <p className={`text-lg font-bold ${isLive ? 'text-green-600' : ''}`}>{match.awayScore}</p>
-                  </div>
-                  {/* H column */}
-                  <div className="text-center">
-                    <p className="text-[10px] text-muted-foreground font-medium mb-0.5">H</p>
-                    <p className="text-lg font-bold text-muted-foreground">{match.homeHits}</p>
-                    <p className="text-lg font-bold text-muted-foreground">{match.awayHits}</p>
-                  </div>
-                  {/* E column */}
-                  <div className="text-center">
-                    <p className="text-[10px] text-muted-foreground font-medium mb-0.5">E</p>
-                    <p className="text-lg font-bold text-muted-foreground">{match.homeErrors}</p>
-                    <p className="text-lg font-bold text-muted-foreground">{match.awayErrors}</p>
-                  </div>
-                </div>
-              </div>
+              {/* Box Score Table */}
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-[10px] text-muted-foreground">
+                    <th className="text-left font-medium pb-1 w-auto">&nbsp;</th>
+                    <th className="text-center font-medium pb-1 w-8">R</th>
+                    <th className="text-center font-medium pb-1 w-8">H</th>
+                    <th className="text-center font-medium pb-1 w-8">E</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="border-t">
+                    <td className="py-1.5 pr-3">
+                      <div className="flex items-center gap-1.5">
+                        <div
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: match.homeTeam.color }}
+                        />
+                        <span className="font-medium text-left truncate">{match.homeTeam.shortName}</span>
+                      </div>
+                    </td>
+                    <td className={`text-center font-bold py-1.5 ${isLive ? 'text-green-600' : ''}`}>{match.homeScore}</td>
+                    <td className="text-center font-bold py-1.5 text-muted-foreground">{match.homeHits}</td>
+                    <td className="text-center font-bold py-1.5 text-muted-foreground">{match.homeErrors}</td>
+                  </tr>
+                  <tr className="border-t">
+                    <td className="py-1.5 pr-3">
+                      <div className="flex items-center gap-1.5">
+                        <div
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: match.awayTeam.color }}
+                        />
+                        <span className="font-medium text-left truncate">{match.awayTeam.shortName}</span>
+                      </div>
+                    </td>
+                    <td className={`text-center font-bold py-1.5 ${isLive ? 'text-green-600' : ''}`}>{match.awayScore}</td>
+                    <td className="text-center font-bold py-1.5 text-muted-foreground">{match.awayHits}</td>
+                    <td className="text-center font-bold py-1.5 text-muted-foreground">{match.awayErrors}</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           ) : (
             <div className="flex items-center">

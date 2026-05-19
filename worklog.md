@@ -145,3 +145,36 @@ Stage Summary:
 - Player stats properly differentiate batters vs pitchers
 - Deterministic AB padding ensures realistic AVG/SLG/OBP values
 - Stats endpoint provides comprehensive league leaders and breakdowns
+
+---
+Task ID: 3-fix
+Agent: API Bug Fixer
+Task: Fix API type mismatches and optimize queries
+
+Work Log:
+- Fixed stats API response keys: topAVG→topBattingAvg, topSO→topStrikeouts, strikeouts→pitcherStrikeouts in pitcher items
+- Fixed player detail API: replaced nested stats object with flat format matching PlayerData interface + recentMatches array
+- Optimized N+1 queries in team detail API: replaced per-player db.matchEvent.findMany with single bulk query + in-memory grouping
+- Added hitByPitch and sacFlies fields to PlayerData type in api.ts
+
+Stage Summary:
+- All API responses now match frontend types
+- Team detail API is optimized (1 query instead of N queries for player events)
+
+---
+Task ID: 4-fix
+Agent: Frontend Bug Fixer
+Task: Fix frontend navigation and polish
+
+Work Log:
+- Fixed player click from team detail: Added setSelectedPlayerId + setActiveTab('jugadores') to player rows in equipos-tab.tsx squad list, with cursor-pointer and hover styling
+- Verified estadísticas tab data keys: Confirmed topBattingAvg, topStrikeouts, pitcherStrikeouts all match between api.ts types and estadisticas-tab.tsx destructuring
+- Improved calendario match card layout: Replaced flex-based R-H-E display with proper HTML table box score layout (team names left-aligned, R/H/E columns right-aligned with consistent widths)
+- Verified player profile opponent info: Confirmed opponent and opponentColor fields are already properly used in jugadores-tab.tsx recent matches section
+- Added hitByPitch and sacFlies to players list API response (api.ts PlayerData interface already had them)
+
+Stage Summary:
+- All frontend issues fixed
+- Navigation flows properly between tabs
+- Box score layout now resembles real baseball scoring
+- ESLint passes with zero errors

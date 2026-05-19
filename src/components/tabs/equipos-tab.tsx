@@ -110,6 +110,7 @@ function TeamCard({ team, index, onClick }: { team: TeamData; index: number; onC
 }
 
 function TeamDetailPanel({ teamId, onBack }: { teamId: string; onBack: () => void }) {
+  const { setSelectedPlayerId, setActiveTab } = useAppStore()
   const { data: team, isLoading } = useQuery({
     queryKey: ['team', teamId],
     queryFn: () => fetchTeamDetail(teamId),
@@ -246,7 +247,14 @@ function TeamDetailPanel({ teamId, onBack }: { teamId: string; onBack: () => voi
             <h3 className="text-sm font-bold mb-2">{group.label}</h3>
             <div className="space-y-1">
               {group.players.map(player => (
-                <div key={player.id} className="flex items-center justify-between py-1.5 border-b last:border-0">
+                <div
+                  key={player.id}
+                  className="flex items-center justify-between py-1.5 border-b last:border-0 cursor-pointer hover:bg-gray-50 rounded-lg px-1 -mx-1 transition-colors"
+                  onClick={() => {
+                    setSelectedPlayerId(player.id)
+                    setActiveTab('jugadores')
+                  }}
+                >
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-mono text-muted-foreground w-5 text-right">{player.number}</span>
                     <span className="text-sm">{player.firstName} {player.lastName}</span>

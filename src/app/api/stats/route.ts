@@ -92,7 +92,7 @@ export async function GET() {
     })
 
     // Top 15 AVG (min 20 AB)
-    const topAVG = batterStats
+    const topBattingAvg = batterStats
       .filter(b => b.atBats >= 20)
       .sort((a, b) => b.avg - a.avg)
       .slice(0, 15)
@@ -152,7 +152,7 @@ export async function GET() {
         wins,
         losses,
         era: parseFloat(era.toFixed(2)),
-        strikeouts,
+        pitcherStrikeouts: strikeouts,
         completeGames,
         shutouts,
         saves,
@@ -168,8 +168,8 @@ export async function GET() {
       .slice(0, 10)
 
     // Top 10 strikeouts
-    const topSO = [...pitcherStats]
-      .sort((a, b) => b.strikeouts - a.strikeouts)
+    const topStrikeouts = [...pitcherStats]
+      .sort((a, b) => b.pitcherStrikeouts - a.pitcherStrikeouts)
       .slice(0, 10)
 
     // Top 10 saves
@@ -213,13 +213,13 @@ export async function GET() {
       matchesPlayed,
       totalMatches,
       // Batting leaders
-      topAVG,
+      topBattingAvg,
       topHR,
       topRBI,
       topSB,
       // Pitching leaders
       topERA,
-      topSO,
+      topStrikeouts,
       topSaves,
       // Breakdowns
       runsByPosition,
