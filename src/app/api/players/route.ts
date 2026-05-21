@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import { NextRequest, NextResponse } from 'next/server'
+import { computeRealPlayerStats } from '@/lib/stats-computer'
 
 function hashCode(str: string): number {
   let hash = 0
@@ -105,7 +106,7 @@ export async function GET(request: NextRequest) {
 
     const teamMap = new Map((teams || []).map((t: any) => [t.id, t]))
 
-    // Get team stats for stat distribution
+    // Get team stats for synthetic stat distribution
     const { data: teamStatsData } = await supabase
       .from('team_stats')
       .select('team_id, batting_average, home_runs, rbi, stolen_bases, era, strikeouts, saves')
@@ -131,10 +132,82 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // Try to get real stats from match_events
+    const realStatsMap = await computeRealPlayerStats()
+
     const result = filtered.map((player: any) => {
       const team = teamMap.get(player.team_id) || { name: 'Unknown', nickname: '???', color: '#666', logo: null }
-      const ts = teamStatsMap.get(player.team_id) || {}
       const isPitcher = player.position === 'P'
+      const realStats = realStatsMap.get(player.id)
+
+      // If player has real stats, use them
+      if (realStats?.hasRealStats) {
+        const bs = realStats.batterStats
+        const ps = realStats.pitcherStats
+
+        if (isPitcher && ps) {
+          return {
+            id: player.id,
+            firstName: player.first_name,
+            lastName: player.last_name,
+            nickname: player.nickname || null,
+            number: player.number || 0,
+            position: player.position,
+            batHand: player.bat_hand || 'R',
+            throwHand: player.throw_hand || 'R',
+            photo: player.photo || null,
+            teamName: team.name,
+            teamNickname: team.nickname || '',
+            teamColor: team.color,
+            teamId: player.team_id,
+            teamLogo: team.logo || null,
+            avg: 0, homeRuns: 0, rbi: 0, hits: 0, doubles: 0, triples: 0,
+            walks: 0, strikeouts: 0, stolenBases: 0, slg: 0, obp: 0, ops: 0, atBats: 0,
+            era: ps.era,
+            pitcherStrikeouts: ps.strikeouts,
+            saves: ps.saves,
+            completeGames: ps.wins, // approximate
+            shutouts: 0,
+            inningsPitched: ps.inningsPitched,
+            isPitcher: true,
+          }
+        } else if (!isPitcher && bs) {
+          return {
+            id: player.id,
+            firstName: player.first_name,
+            lastName: player.last_name,
+            nickname: player.nickname || null,
+            number: player.number || 0,
+            position: player.position,
+            batHand: player.bat_hand || 'R',
+            throwHand: player.throw_hand || 'R',
+            photo: player.photo || null,
+            teamName: team.name,
+            teamNickname: team.nickname || '',
+            teamColor: team.color,
+            teamId: player.team_id,
+            teamLogo: team.logo || null,
+            avg: bs.avg,
+            homeRuns: bs.homeRuns,
+            rbi: bs.rbi,
+            hits: bs.hits,
+            doubles: bs.doubles,
+            triples: bs.triples,
+            walks: bs.walks,
+            strikeouts: bs.strikeouts,
+            stolenBases: bs.stolenBases,
+            slg: bs.slg,
+            obp: bs.obp,
+            ops: bs.ops,
+            atBats: bs.atBats,
+            era: 0, pitcherStrikeouts: 0, saves: 0, completeGames: 0, shutouts: 0, inningsPitched: 0,
+            isPitcher: false,
+          }
+        }
+      }
+
+      // Fallback to synthetic stats
+      const ts = teamStatsMap.get(player.team_id) || {}
       const seed = hashCode(player.id)
       const variation = 0.5 + (Math.abs(seed) % 100) / 100
 
@@ -154,7 +227,6 @@ export async function GET(request: NextRequest) {
         const cg = Math.max(0, Math.round(variation * 2))
         const sho = Math.max(0, Math.round(variation * 0.5))
 
-        // Get standings for IP
         return {
           id: player.id,
           firstName: player.first_name,

@@ -22,3 +22,39 @@ Stage Summary:
 - Created self-service migration tool in the app: click Database icon → enter DB password → execute
 - The migration creates match_events table with proper indexes, RLS, and policy
 - After migration, delete constraint will work at individual player level (not just team level)
+
+---
+Task ID: 3
+Agent: Main Agent
+Task: Implement match statistics registration system
+
+Work Log:
+- Confirmed match_events table already exists in Supabase (REST API returned empty array)
+- Created `/api/match-events` route with GET (by game_id or player_id), POST (bulk save/replace), DELETE operations
+- Created `src/lib/stats-computer.ts` - reusable module for computing real player stats from match_events
+- Updated `/api/stats/route.ts` to use real stats when available (falls back to synthetic)
+- Updated `/api/players/route.ts` to use real stats when available (falls back to synthetic)
+- Updated `/api/players/[id]/route.ts` to use real stats when available (falls back to synthetic)
+- Added new types and fetch helpers to `src/lib/api.ts`:
+  - BATTER_EVENT_TYPES (AB, H, 2B, 3B, HR, RBI, R, BB, SO, SB, HBP, SF)
+  - PITCHER_EVENT_TYPES (IP, K, H_ALLOWED, R_ALLOWED, ER, BB_ALLOWED, HR_ALLOWED, W, L, SV)
+  - fetchMatchEvents(), saveMatchEvents(), deleteMatchEvents() functions
+- Created `src/components/match-stats-dialog.tsx` - full stats registration dialog with:
+  - Team tabs (home/away)
+  - Player roster grouped by position (pitchers/batters)
+  - Expandable stat editor per player with +/- controls
+  - Real-time stat preview badges
+  - Save/clear functionality
+  - Loading states and toast notifications
+- Updated `src/components/tabs/calendario-tab.tsx`:
+  - Added "Estadísticas" button on finished/live games
+  - Opens MatchStatsDialog when clicked
+- All APIs tested and verified working
+- Clean lint, no compilation errors
+
+Stage Summary:
+- Complete match statistics registration system implemented
+- Users can register individual player stats for any finished/live game
+- Stats are computed from real match_events data when available, synthetic fallback otherwise
+- Player deletion restriction now works with real match_events data
+- UI flow: Calendario tab → click "Estadísticas" on finished game → register stats per player → save

@@ -261,3 +261,102 @@ export async function deletePlayer(id: string): Promise<{ message: string }> {
   }
   return res.json()
 }
+
+// ============================================
+// Match Events / Statistics Registration
+// ============================================
+
+// Event types for batters
+export const BATTER_EVENT_TYPES = [
+  { key: 'AB', label: 'VB', fullLabel: 'Veces al Bate', icon: '🏏' },
+  { key: 'H', label: 'H', fullLabel: 'Hit', icon: '⚾' },
+  { key: '2B', label: '2B', fullLabel: 'Doble', icon: '📈' },
+  { key: '3B', label: '3B', fullLabel: 'Triple', icon: '🚀' },
+  { key: 'HR', label: 'HR', fullLabel: 'Jonrón', icon: '🔥' },
+  { key: 'RBI', label: 'CI', fullLabel: 'Carrera Impulsada', icon: '🎯' },
+  { key: 'R', label: 'C', fullLabel: 'Carrera Anotada', icon: '🏃' },
+  { key: 'BB', label: 'BB', fullLabel: 'Base por Bolas', icon: '🚶' },
+  { key: 'SO', label: 'K', fullLabel: 'Ponche', icon: '💨' },
+  { key: 'SB', label: 'BR', fullLabel: 'Base Robada', icon: '⚡' },
+  { key: 'HBP', label: 'BG', fullLabel: 'Bateador Golpeado', icon: '🤕' },
+  { key: 'SF', label: 'SF', fullLabel: 'Fly de Sacrificio', icon: '🦅' },
+] as const
+
+// Event types for pitchers
+export const PITCHER_EVENT_TYPES = [
+  { key: 'IP', label: 'IP', fullLabel: 'Innings Pitched (tercios)', icon: '📐' },
+  { key: 'K', label: 'K', fullLabel: 'Ponche', icon: '💨' },
+  { key: 'H_ALLOWED', label: 'H', fullLabel: 'Hits Permitidos', icon: '⚾' },
+  { key: 'R_ALLOWED', label: 'C', fullLabel: 'Carreras Permitidas', icon: '🔴' },
+  { key: 'ER', label: 'CL', fullLabel: 'Carreras Limpias', icon: '🎯' },
+  { key: 'BB_ALLOWED', label: 'BB', fullLabel: 'Bases por Bolas', icon: '🚶' },
+  { key: 'HR_ALLOWED', label: 'HR', fullLabel: 'Jonrones Permitidos', icon: '🔥' },
+  { key: 'W', label: 'G', fullLabel: 'Juego Ganado', icon: '✅' },
+  { key: 'L', label: 'P', fullLabel: 'Juego Perdido', icon: '❌' },
+  { key: 'SV', label: 'SV', fullLabel: 'Juego Salvado', icon: '🛡️' },
+] as const
+
+export interface MatchEventPlayerStats {
+  playerId: string
+  firstName: string
+  lastName: string
+  nickname: string | null
+  number: number
+  position: string
+  teamId: string
+  teamName: string
+  teamNickname: string
+  teamColor: string
+  teamLogo: string | null
+  stats: Record<string, number>
+  events: {
+    id: string
+    eventType: string
+    inning: number | null
+    value: number
+    description: string | null
+  }[]
+}
+
+export interface MatchEventsData {
+  gameId: string
+  players: MatchEventPlayerStats[]
+  totalEvents: number
+}
+
+export interface SaveMatchEventsInput {
+  game_id: string
+  events: {
+    player_id: string
+    event_type: string
+    inning?: number | null
+    value: number
+    description?: string | null
+  }[]
+}
+
+export async function fetchMatchEvents(gameId: string): Promise<MatchEventsData> {
+  return fetchJSON<MatchEventsData>(`/api/match-events?game_id=${gameId}`)
+}
+
+export async function saveMatchEvents(data: SaveMatchEventsInput): Promise<{ success: boolean; message: string; eventsCount: number }> {
+  const res = await fetch('/api/match-events', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Error al guardar estadísticas' }))
+    throw new Error(err.error || 'Error al guardar estadísticas')
+  }
+  return res.json()
+}
+
+export async function deleteMatchEvents(gameId: string): Promise<{ success: boolean; message: string }> {
+  const res = await fetch(`/api/match-events?game_id=${gameId}`, { method: 'DELETE' })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Error al eliminar eventos' }))
+    throw new Error(err.error || 'Error al eliminar eventos')
+  }
+  return res.json()
+}

@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
+import { computeRealPlayerStats } from '@/lib/stats-computer'
 
 function hashCode(str: string): number {
   let hash = 0
@@ -31,7 +32,7 @@ export async function GET() {
     const avgRunsPerGame = matchesPlayed > 0 ? totalRuns / matchesPlayed : 0
     const avgHitsPerGame = matchesPlayed > 0 ? totalHits / matchesPlayed : 0
 
-    // Get all team stats for aggregate and distribution
+    // Get all team stats for aggregate
     const { data: teamStatsData } = await supabase
       .from('team_stats')
       .select('*')
@@ -42,7 +43,10 @@ export async function GET() {
 
     const teamStatsMap = new Map((teamStatsData || []).map((ts: any) => [ts.team_id, ts]))
 
-    // Get all players with team info for stat distribution
+    // Try to get real stats from match_events
+    const realStatsMap = await computeRealPlayerStats()
+
+    // Get all players with team info
     const { data: batters } = await supabase
       .from('players')
       .select('id, first_name, last_name, number, position, team_id')
@@ -65,7 +69,7 @@ export async function GET() {
 
     const teamMap = new Map((teams || []).map((t: any) => [t.id, t]))
 
-    // Group batters by team
+    // Group batters by team (for synthetic fallback)
     const battersByTeam = new Map<string, any[]>()
     for (const b of batters || []) {
       const list = battersByTeam.get(b.team_id) || []
@@ -80,7 +84,7 @@ export async function GET() {
       pitchersByTeam.set(p.team_id, list)
     }
 
-    // Generate batter stats
+    // Generate batter stats (use real data when available, synthetic otherwise)
     const batterStats: any[] = []
     for (const [teamId, teamBatters] of battersByTeam) {
       const ts = teamStatsMap.get(teamId) || {}
@@ -92,38 +96,67 @@ export async function GET() {
       const teamSB = ts.stolen_bases || 0
 
       teamBatters.forEach((b: any, i: number) => {
-        const seed = hashCode(b.id)
-        const variation = 0.5 + (Math.abs(seed) % 100) / 100
-        const weight = (teamBatters.length - i) / (teamBatters.length * (teamBatters.length + 1) / 2)
+        const realStats = realStatsMap.get(b.id)
 
-        const hr = Math.max(0, Math.round(teamHR * weight * variation))
-        const rbi = Math.max(0, Math.round(teamRBI * weight * variation))
-        const avg = Math.min(0.450, Math.max(0.150, teamBattingAvg * (0.7 + variation * 0.6)))
-        const sb = Math.max(0, Math.round(teamSB * weight * variation))
-        const ab = Math.round(80 + (Math.abs(seed) % 120))
-        const hits = Math.round(avg * ab)
-        const walks = Math.max(0, Math.round(ab * 0.08 * variation))
-        const strikeouts = Math.max(0, Math.round(ab * 0.18 * variation))
+        if (realStats?.hasRealStats && realStats.batterStats) {
+          // Use real stats from match_events
+          const bs = realStats.batterStats
+          batterStats.push({
+            id: b.id,
+            firstName: b.first_name,
+            lastName: b.last_name,
+            number: b.number || 0,
+            position: b.position,
+            teamId: b.team_id,
+            teamName: teamInfo.name || '',
+            teamShortName: teamInfo.nickname || '',
+            teamColor: teamInfo.color || '#666',
+            atBats: bs.atBats,
+            hits: bs.hits,
+            homeRuns: bs.homeRuns,
+            rbi: bs.rbi,
+            walks: bs.walks,
+            strikeouts: bs.strikeouts,
+            stolenBases: bs.stolenBases,
+            avg: bs.avg,
+            isReal: true,
+          })
+        } else {
+          // Fallback to synthetic stats
+          const seed = hashCode(b.id)
+          const variation = 0.5 + (Math.abs(seed) % 100) / 100
+          const weight = (teamBatters.length - i) / (teamBatters.length * (teamBatters.length + 1) / 2)
 
-        batterStats.push({
-          id: b.id,
-          firstName: b.first_name,
-          lastName: b.last_name,
-          number: b.number || 0,
-          position: b.position,
-          teamId: b.team_id,
-          teamName: teamInfo.name || '',
-          teamShortName: teamInfo.nickname || '',
-          teamColor: teamInfo.color || '#666',
-          atBats: ab,
-          hits,
-          homeRuns: hr,
-          rbi,
-          walks,
-          strikeouts,
-          stolenBases: sb,
-          avg: parseFloat(avg.toFixed(3)),
-        })
+          const hr = Math.max(0, Math.round(teamHR * weight * variation))
+          const rbi = Math.max(0, Math.round(teamRBI * weight * variation))
+          const avg = Math.min(0.450, Math.max(0.150, teamBattingAvg * (0.7 + variation * 0.6)))
+          const sb = Math.max(0, Math.round(teamSB * weight * variation))
+          const ab = Math.round(80 + (Math.abs(seed) % 120))
+          const hits = Math.round(avg * ab)
+          const walks = Math.max(0, Math.round(ab * 0.08 * variation))
+          const strikeouts = Math.max(0, Math.round(ab * 0.18 * variation))
+
+          batterStats.push({
+            id: b.id,
+            firstName: b.first_name,
+            lastName: b.last_name,
+            number: b.number || 0,
+            position: b.position,
+            teamId: b.team_id,
+            teamName: teamInfo.name || '',
+            teamShortName: teamInfo.nickname || '',
+            teamColor: teamInfo.color || '#666',
+            atBats: ab,
+            hits,
+            homeRuns: hr,
+            rbi,
+            walks,
+            strikeouts,
+            stolenBases: sb,
+            avg: parseFloat(avg.toFixed(3)),
+            isReal: false,
+          })
+        }
       })
     }
 
@@ -138,45 +171,82 @@ export async function GET() {
       const teamSV = ts.saves || 0
 
       teamPitchers.forEach((p: any, i: number) => {
-        const seed = hashCode(p.id)
-        const variation = 0.5 + (Math.abs(seed) % 100) / 100
-        const weight = (teamPitchers.length - i) / (teamPitchers.length * (teamPitchers.length + 1) / 2)
+        const realStats = realStatsMap.get(p.id)
 
-        const k = Math.max(0, Math.round(teamK * weight * variation))
-        const sv = Math.max(0, Math.round(teamSV * weight * variation * 0.5))
-        const era = Math.min(8.0, Math.max(0.5, teamERA * (0.6 + variation * 0.8)))
+        if (realStats?.hasRealStats && realStats.pitcherStats) {
+          // Use real stats from match_events
+          const ps = realStats.pitcherStats
+          pitcherStats.push({
+            id: p.id,
+            firstName: p.first_name,
+            lastName: p.last_name,
+            number: p.number || 0,
+            position: p.position,
+            teamId: p.team_id,
+            teamName: teamInfo.name || '',
+            teamShortName: teamInfo.nickname || '',
+            teamColor: teamInfo.color || '#666',
+            era: ps.era,
+            pitcherStrikeouts: ps.strikeouts,
+            saves: ps.saves,
+            isReal: true,
+          })
+        } else {
+          // Fallback to synthetic stats
+          const seed = hashCode(p.id)
+          const variation = 0.5 + (Math.abs(seed) % 100) / 100
+          const weight = (teamPitchers.length - i) / (teamPitchers.length * (teamPitchers.length + 1) / 2)
 
-        pitcherStats.push({
-          id: p.id,
-          firstName: p.first_name,
-          lastName: p.last_name,
-          number: p.number || 0,
-          position: p.position,
-          teamId: p.team_id,
-          teamName: teamInfo.name || '',
-          teamShortName: teamInfo.nickname || '',
-          teamColor: teamInfo.color || '#666',
-          era: parseFloat(era.toFixed(2)),
-          pitcherStrikeouts: k,
-          saves: sv,
-        })
+          const k = Math.max(0, Math.round(teamK * weight * variation))
+          const sv = Math.max(0, Math.round(teamSV * weight * variation * 0.5))
+          const era = Math.min(8.0, Math.max(0.5, teamERA * (0.6 + variation * 0.8)))
+
+          pitcherStats.push({
+            id: p.id,
+            firstName: p.first_name,
+            lastName: p.last_name,
+            number: p.number || 0,
+            position: p.position,
+            teamId: p.team_id,
+            teamName: teamInfo.name || '',
+            teamShortName: teamInfo.nickname || '',
+            teamColor: teamInfo.color || '#666',
+            era: parseFloat(era.toFixed(2)),
+            pitcherStrikeouts: k,
+            saves: sv,
+            isReal: false,
+          })
+        }
       })
     }
 
-    // Top batting AVG
+    // Top batting AVG (prioritize players with real stats, then synthetic)
     const topBattingAvg = batterStats
-      .filter(b => b.atBats >= 20)
-      .sort((a, b) => b.avg - a.avg)
+      .filter(b => b.atBats >= 10 || b.isReal)
+      .sort((a, b) => {
+        // Real stats first, then by AVG
+        if (a.isReal && !b.isReal) return -1
+        if (!a.isReal && b.isReal) return 1
+        return b.avg - a.avg
+      })
       .slice(0, 15)
 
     // Top HR
     const topHR = [...batterStats]
-      .sort((a, b) => b.homeRuns - a.homeRuns)
+      .sort((a, b) => {
+        if (a.isReal && !b.isReal) return -1
+        if (!a.isReal && b.isReal) return 1
+        return b.homeRuns - a.homeRuns
+      })
       .slice(0, 15)
 
     // Top RBI
     const topRBI = [...batterStats]
-      .sort((a, b) => b.rbi - a.rbi)
+      .sort((a, b) => {
+        if (a.isReal && !b.isReal) return -1
+        if (!a.isReal && b.isReal) return 1
+        return b.rbi - a.rbi
+      })
       .slice(0, 15)
 
     // Top SB
@@ -184,14 +254,23 @@ export async function GET() {
       .sort((a, b) => b.stolenBases - a.stolenBases)
       .slice(0, 10)
 
-    // Top ERA
+    // Top ERA (prioritize real stats)
     const topERA = pitcherStats
-      .sort((a, b) => a.era - b.era)
+      .filter(p => p.isReal || true) // Show all for now
+      .sort((a, b) => {
+        if (a.isReal && !b.isReal) return -1
+        if (!a.isReal && b.isReal) return 1
+        return a.era - b.era
+      })
       .slice(0, 10)
 
     // Top strikeouts
     const topStrikeouts = [...pitcherStats]
-      .sort((a, b) => b.pitcherStrikeouts - a.pitcherStrikeouts)
+      .sort((a, b) => {
+        if (a.isReal && !b.isReal) return -1
+        if (!a.isReal && b.isReal) return 1
+        return b.pitcherStrikeouts - a.pitcherStrikeouts
+      })
       .slice(0, 10)
 
     // Top saves
@@ -199,8 +278,7 @@ export async function GET() {
       .sort((a, b) => b.saves - a.saves)
       .slice(0, 10)
 
-    // Runs by position (from team_stats batting_average by position grouping)
-    // Since we don't have position-level RBI, use batter stats
+    // Runs by position (from real batter stats when available)
     const positionRunMap = new Map<string, number>()
     for (const b of batterStats) {
       positionRunMap.set(b.position, (positionRunMap.get(b.position) || 0) + b.rbi)
