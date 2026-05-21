@@ -19,6 +19,7 @@ import { Search, ArrowLeft, Flame, Target, Zap, Shield, Pencil, Plus, Trash2, Us
 import { motion, AnimatePresence } from 'framer-motion'
 import { useToast } from '@/hooks/use-toast'
 import Image from 'next/image'
+import { PhotoUploader } from '@/components/photo-uploader'
 
 const POSITION_FILTERS = [
   { key: 'Todos', label: 'Todos' },
@@ -261,6 +262,7 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
     throw_hand: '',
     team_id: '',
   })
+  const [editPhoto, setEditPhoto] = useState<string | null>(null)
 
   const { data: player, isLoading } = useQuery({
     queryKey: ['player', playerId],
@@ -285,6 +287,7 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
         throw_hand: player.throwHand,
         team_id: player.teamId,
       })
+      setEditPhoto(player.photo || null)
       setEditOpen(true)
     }
   }
@@ -303,6 +306,7 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
           bat_hand: editForm.bat_hand,
           throw_hand: editForm.throw_hand,
           team_id: editForm.team_id,
+          photo: editPhoto,
         }),
       })
       if (!res.ok) {
@@ -401,6 +405,17 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
                 <DialogTitle>Editar Jugador</DialogTitle>
               </DialogHeader>
               <div className="space-y-4">
+                {/* Photo uploader */}
+                <div className="flex justify-center">
+                  <PhotoUploader
+                    currentPhoto={editPhoto}
+                    onPhotoChange={setEditPhoto}
+                    size="md"
+                    teamColor={player.teamColor}
+                    initials={`${editForm.first_name.charAt(0) || '?'}${editForm.last_name.charAt(0) || '?'}`}
+                  />
+                </div>
+
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-2">
                     <Label>Nombre</Label>
@@ -653,6 +668,7 @@ function AddPlayerDialog({ onClose }: { onClose: () => void }) {
     throw_hand: 'R',
     team_id: '',
   })
+  const [addPhoto, setAddPhoto] = useState<string | null>(null)
 
   const { data: teams } = useQuery({
     queryKey: ['teams'],
@@ -680,9 +696,11 @@ function AddPlayerDialog({ onClose }: { onClose: () => void }) {
         bat_hand: form.bat_hand,
         throw_hand: form.throw_hand,
         team_id: form.team_id,
+        photo: addPhoto || undefined,
       })
       
       queryClient.invalidateQueries({ queryKey: ['players'] })
+      setAddPhoto(null)
       onClose()
       toast({ title: 'Jugador creado', description: `${form.first_name} ${form.last_name} fue agregado correctamente` })
     } catch (error: any) {
@@ -701,6 +719,17 @@ function AddPlayerDialog({ onClose }: { onClose: () => void }) {
         </DialogTitle>
       </DialogHeader>
       <div className="space-y-4 mt-2">
+        {/* Photo uploader */}
+        <div className="flex justify-center">
+          <PhotoUploader
+            currentPhoto={addPhoto}
+            onPhotoChange={setAddPhoto}
+            size="md"
+            teamColor="#22c55e"
+            initials={`${form.first_name.charAt(0) || '?'}${form.last_name.charAt(0) || '?'}`}
+          />
+        </div>
+
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-2">
             <Label>Nombre *</Label>

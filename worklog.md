@@ -93,3 +93,29 @@ Stage Summary:
 - Two ways to manage game results:
   1. Quick: Edit Game → enter R/H/E → finalize
   2. Detailed: Register player stats → scores auto-calculated → finalize
+---
+Task ID: 1
+Agent: main
+Task: Add photo upload capability to player create and edit dialogs
+
+Work Log:
+- Checked existing Supabase Storage buckets (found `images` bucket, public)
+- Created `/api/upload/route.ts` API endpoint for file upload (POST) and deletion (DELETE) to Supabase Storage
+- Created reusable `PhotoUploader` component (`/src/components/photo-uploader.tsx`) with:
+  - Click-to-upload with camera overlay
+  - File validation (type: JPG/PNG/WebP/GIF, size: max 5MB)
+  - Local preview while uploading
+  - Loading spinner during upload
+  - Remove photo button (X)
+  - "Subir foto" link when no photo
+  - Three sizes: sm, md, lg
+- Updated `JugadoresTab.tsx`:
+  - Added `PhotoUploader` to AddPlayerDialog with `addPhoto` state
+  - Added `PhotoUploader` to EditDialog with `editPhoto` state
+  - Photo URL is included in createPlayer and PUT requests
+- Verified lint passes and dev server runs correctly
+
+Stage Summary:
+- Players can now have profile photos uploaded via both Add and Edit dialogs
+- Photos are stored in Supabase Storage `images` bucket under `players/` prefix
+- The PhotoUploader component shows a preview, supports camera icon overlay, and allows removing photos
