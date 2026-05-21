@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import { NextRequest, NextResponse } from 'next/server'
+import { requireSuperAdmin } from '@/lib/auth'
 
 // GET /api/match-events?game_id=xxx - Get all events for a game
 export async function GET(request: NextRequest) {
@@ -128,6 +129,7 @@ export async function GET(request: NextRequest) {
 // Auto-calculates game scores from player stats
 export async function POST(request: NextRequest) {
   try {
+    await requireSuperAdmin()
     const body = await request.json()
     const { game_id, events, finalize } = body
 
@@ -255,7 +257,10 @@ export async function POST(request: NextRequest) {
         awayHits,
       },
     })
-  } catch (error) {
+  } catch (error: any) {
+    if (error.message?.includes('No autorizado')) {
+      return NextResponse.json({ error: error.message }, { status: 403 })
+    }
     console.error('Error saving match events:', error)
     return NextResponse.json({ error: 'Error al guardar eventos del partido' }, { status: 500 })
   }
@@ -264,6 +269,7 @@ export async function POST(request: NextRequest) {
 // DELETE /api/match-events?game_id=xxx - Delete all events for a game
 export async function DELETE(request: NextRequest) {
   try {
+    await requireSuperAdmin()
     const { searchParams } = request.nextUrl
     const gameId = searchParams.get('game_id')
 
@@ -279,7 +285,10 @@ export async function DELETE(request: NextRequest) {
     if (error) throw error
 
     return NextResponse.json({ success: true, message: 'Eventos del partido eliminados' })
-  } catch (error) {
+  } catch (error: any) {
+    if (error.message?.includes('No autorizado')) {
+      return NextResponse.json({ error: error.message }, { status: 403 })
+    }
     console.error('Error deleting match events:', error)
     return NextResponse.json({ error: 'Error al eliminar eventos' }, { status: 500 })
   }

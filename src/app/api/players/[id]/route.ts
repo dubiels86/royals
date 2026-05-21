@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import { NextRequest, NextResponse } from 'next/server'
 import { computePlayerStats } from '@/lib/stats-computer'
+import { requireSuperAdmin } from '@/lib/auth'
 
 export async function GET(
   _request: NextRequest,
@@ -158,6 +159,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    await requireSuperAdmin()
     const { id } = await params
     const body = await request.json()
     const { first_name, last_name, nickname, number, position, bat_hand, throw_hand, photo, team_id } = body
@@ -183,7 +185,10 @@ export async function PUT(
     if (error) throw error
 
     return NextResponse.json(data)
-  } catch (error) {
+  } catch (error: any) {
+    if (error.message?.includes('No autorizado')) {
+      return NextResponse.json({ error: error.message }, { status: 403 })
+    }
     console.error('Error updating player:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
@@ -195,6 +200,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    await requireSuperAdmin()
     const { id } = await params
 
     // First, check if the player exists
@@ -232,7 +238,10 @@ export async function DELETE(
     if (deleteError) throw deleteError
 
     return NextResponse.json({ message: 'Jugador eliminado correctamente' })
-  } catch (error) {
+  } catch (error: any) {
+    if (error.message?.includes('No autorizado')) {
+      return NextResponse.json({ error: error.message }, { status: 403 })
+    }
     console.error('Error deleting player:', error)
     return NextResponse.json({ error: 'Error al eliminar jugador' }, { status: 500 })
   }

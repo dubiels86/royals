@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import { NextRequest, NextResponse } from 'next/server'
+import { requireSuperAdmin } from '@/lib/auth'
 
 // PUT /api/games/[id] - Update game result (score, hits, errors, status)
 export async function PUT(
@@ -7,6 +8,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    await requireSuperAdmin()
     const { id } = await params
     const body = await request.json()
     const { home_score, away_score, home_hits, away_hits, home_errors, away_errors, status } = body
@@ -57,7 +59,10 @@ export async function PUT(
     }
 
     return NextResponse.json(data)
-  } catch (error) {
+  } catch (error: any) {
+    if (error.message?.includes('No autorizado')) {
+      return NextResponse.json({ error: error.message }, { status: 403 })
+    }
     console.error('Error updating game:', error)
     return NextResponse.json({ error: 'Error al actualizar partido' }, { status: 500 })
   }

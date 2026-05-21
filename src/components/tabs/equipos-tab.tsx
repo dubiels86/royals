@@ -13,9 +13,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
-import { Users, ArrowLeft, TrendingUp, Target, Flame, Pencil, Camera, Shield } from 'lucide-react'
+import { Users, ArrowLeft, TrendingUp, Target, Flame, Pencil, Camera, Shield, Lock } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useToast } from '@/hooks/use-toast'
+import { useAuth } from '@/lib/auth-context'
 import Image from 'next/image'
 
 const POSITION_GROUPS: { key: string; label: string; positions: string[] }[] = [
@@ -148,6 +149,7 @@ function TeamCard({ team, index, onClick }: { team: TeamData; index: number; onC
 }
 
 function TeamDetailPanel({ teamId, onBack }: { teamId: string; onBack: () => void }) {
+  const { isAdmin } = useAuth()
   const { setSelectedPlayerId, setActiveTab } = useAppStore()
   const queryClient = useQueryClient()
   const { toast } = useToast()
@@ -265,7 +267,8 @@ function TeamDetailPanel({ teamId, onBack }: { teamId: string; onBack: () => voi
           <p className="text-xs text-muted-foreground">{team.nickname}</p>
         </div>
 
-        {/* Edit button */}
+        {/* Edit button - admin only */}
+        {isAdmin ? (
         <Dialog open={editOpen} onOpenChange={setEditOpen}>
           <DialogTrigger asChild>
             <Button variant="outline" size="sm" className="gap-1" onClick={handleOpenEdit}>
@@ -357,6 +360,12 @@ function TeamDetailPanel({ teamId, onBack }: { teamId: string; onBack: () => voi
             </div>
           </DialogContent>
         </Dialog>
+        ) : (
+          <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+            <Lock className="h-3 w-3" />
+            <span>solo admin</span>
+          </div>
+        )}
       </div>
 
       {/* Stats grid */}

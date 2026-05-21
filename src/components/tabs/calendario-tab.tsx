@@ -12,13 +12,14 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Calendar, Clock, Zap, FileText, Pencil, CheckCircle2, Loader2 } from 'lucide-react'
+import { Calendar, Clock, Zap, FileText, Pencil, CheckCircle2, Loader2, Lock } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import Image from 'next/image'
 import MatchStatsDialog from '@/components/match-stats-dialog'
 import { useToast } from '@/hooks/use-toast'
+import { useAuth } from '@/lib/auth-context'
 
 export default function CalendarioTab() {
   const { selectedRound, setSelectedRound } = useAppStore()
@@ -118,6 +119,7 @@ function TeamLogo({ logo, name, color, nickname }: { logo: string | null; name: 
 }
 
 function MatchCard({ match, index }: { match: MatchData; index: number }) {
+  const { isAdmin } = useAuth()
   const [statsOpen, setStatsOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const isFinished = match.status === 'FINISHED'
@@ -162,23 +164,32 @@ function MatchCard({ match, index }: { match: MatchData; index: number }) {
 
               {/* Action buttons */}
               <div className="flex items-center gap-1">
-                {/* Edit game result button */}
-                <button
-                  onClick={() => setEditOpen(true)}
-                  className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-medium bg-gray-50 text-gray-600 hover:bg-gray-100 transition-colors"
-                  title="Editar resultado"
-                >
-                  <Pencil className="h-3 w-3" />
-                </button>
+                {isAdmin ? (
+                  <>
+                    {/* Edit game result button */}
+                    <button
+                      onClick={() => setEditOpen(true)}
+                      className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-medium bg-gray-50 text-gray-600 hover:bg-gray-100 transition-colors"
+                      title="Editar resultado"
+                    >
+                      <Pencil className="h-3 w-3" />
+                    </button>
 
-                {/* Register Stats button */}
-                <button
-                  onClick={() => setStatsOpen(true)}
-                  className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-medium bg-green-50 text-green-700 hover:bg-green-100 transition-colors"
-                  title="Registrar estadísticas"
-                >
-                  <FileText className="h-3 w-3" />
-                </button>
+                    {/* Register Stats button */}
+                    <button
+                      onClick={() => setStatsOpen(true)}
+                      className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-medium bg-green-50 text-green-700 hover:bg-green-100 transition-colors"
+                      title="Registrar estadísticas"
+                    >
+                      <FileText className="h-3 w-3" />
+                    </button>
+                  </>
+                ) : (
+                  <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                    <Lock className="h-3 w-3" />
+                    <span>solo admin</span>
+                  </div>
+                )}
               </div>
             </div>
 

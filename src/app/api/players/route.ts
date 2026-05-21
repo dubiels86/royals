@@ -1,10 +1,12 @@
 import { supabase } from '@/lib/supabase'
 import { NextRequest, NextResponse } from 'next/server'
 import { computeRealPlayerStats } from '@/lib/stats-computer'
+import { requireSuperAdmin } from '@/lib/auth'
 
 // POST - Create a new player
 export async function POST(request: NextRequest) {
   try {
+    await requireSuperAdmin()
     const body = await request.json()
     const { first_name, last_name, nickname, number, position, bat_hand, throw_hand, team_id, photo } = body
 
@@ -48,7 +50,10 @@ export async function POST(request: NextRequest) {
     if (error) throw error
 
     return NextResponse.json(data, { status: 201 })
-  } catch (error) {
+  } catch (error: any) {
+    if (error.message?.includes('No autorizado')) {
+      return NextResponse.json({ error: error.message }, { status: 403 })
+    }
     console.error('Error creating player:', error)
     return NextResponse.json({ error: 'Error al crear jugador' }, { status: 500 })
   }

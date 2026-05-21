@@ -119,3 +119,27 @@ Stage Summary:
 - Players can now have profile photos uploaded via both Add and Edit dialogs
 - Photos are stored in Supabase Storage `images` bucket under `players/` prefix
 - The PhotoUploader component shows a preview, supports camera icon overlay, and allows removing photos
+---
+Task ID: 2
+Agent: main
+Task: Configure Google OAuth authentication with super admin (dubiels86@gmail.com)
+
+Work Log:
+- Added NextAuth env vars to .env (NEXTAUTH_URL, NEXTAUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SUPER_ADMIN_EMAIL)
+- Created NextAuth API route at /api/auth/[...nextauth]/route.ts with Google provider
+- Configured signIn callback to only allow dubiels86@gmail.com
+- Added JWT and session callbacks to include 'super_admin' role
+- Created /lib/auth.ts with server-side helpers (getAuthSession, isSuperAdmin, requireSuperAdmin)
+- Created /lib/auth-context.tsx with client-side AuthProvider and useAuth hook
+- Wrapped app with AuthProvider in layout.tsx
+- Updated page.tsx header with login/logout button and admin badge
+- Added Google avatar image domain (lh3.googleusercontent.com) to next.config.ts
+- Protected all admin API routes with requireSuperAdmin(): players POST/PUT/DELETE, match-events POST/DELETE, upload POST/DELETE, games PUT
+- Protected UI admin actions in jugadores-tab, calendario-tab, equipos-tab (hidden buttons + lock icon when not admin)
+- Verified: API returns 403 when not authenticated, session endpoint works correctly
+
+Stage Summary:
+- Only dubiels86@gmail.com can sign in via Google OAuth
+- Non-authenticated users see read-only data and "🔒 solo admin" indicators
+- Admin users see full edit/add/delete capabilities
+- Google OAuth credentials still need to be configured in .env (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET)

@@ -1,8 +1,10 @@
 import { supabase } from '@/lib/supabase'
 import { NextRequest, NextResponse } from 'next/server'
+import { requireSuperAdmin } from '@/lib/auth'
 
 export async function POST(request: NextRequest) {
   try {
+    await requireSuperAdmin()
     const formData = await request.formData()
     const file = formData.get('file') as File | null
     const folder = (formData.get('folder') as string) || 'players'
@@ -54,7 +56,10 @@ export async function POST(request: NextRequest) {
       url: urlData.publicUrl,
       path: data.path,
     })
-  } catch (error) {
+  } catch (error: any) {
+    if (error.message?.includes('No autorizado')) {
+      return NextResponse.json({ error: error.message }, { status: 403 })
+    }
     console.error('Upload error:', error)
     return NextResponse.json({ error: 'Error al subir archivo' }, { status: 500 })
   }
@@ -62,6 +67,7 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
+    await requireSuperAdmin()
     const { path } = await request.json()
 
     if (!path) {
@@ -92,7 +98,10 @@ export async function DELETE(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true })
-  } catch (error) {
+  } catch (error: any) {
+    if (error.message?.includes('No autorizado')) {
+      return NextResponse.json({ error: error.message }, { status: 403 })
+    }
     console.error('Delete error:', error)
     return NextResponse.json({ error: 'Error al eliminar archivo' }, { status: 500 })
   }

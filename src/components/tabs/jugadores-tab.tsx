@@ -15,11 +15,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
-import { Search, ArrowLeft, Flame, Target, Zap, Shield, Pencil, Plus, Trash2, UserPlus, Database, CheckCircle2, XCircle } from 'lucide-react'
+import { Search, ArrowLeft, Flame, Target, Zap, Shield, Pencil, Plus, Trash2, UserPlus, Database, CheckCircle2, XCircle, Lock } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useToast } from '@/hooks/use-toast'
 import Image from 'next/image'
 import { PhotoUploader } from '@/components/photo-uploader'
+import { useAuth } from '@/lib/auth-context'
 
 const POSITION_FILTERS = [
   { key: 'Todos', label: 'Todos' },
@@ -60,6 +61,7 @@ const THROWS_LABELS: Record<string, string> = {
 }
 
 export default function JugadoresTab() {
+  const { isAdmin } = useAuth()
   const { selectedPlayerId, setSelectedPlayerId } = useAppStore()
   const [search, setSearch] = useState('')
   const [positionFilter, setPositionFilter] = useState('Todos')
@@ -96,26 +98,35 @@ export default function JugadoresTab() {
             className="pl-9 rounded-xl bg-white border-0 shadow-sm"
           />
         </div>
-        <Dialog open={migrateOpen} onOpenChange={setMigrateOpen}>
-          <DialogTrigger asChild>
-            <Button variant="outline" size="icon" className="rounded-xl h-10 w-10 shrink-0" title="Migrar BD">
-              <Database className="h-4 w-4" />
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-md">
-            <MigrationDialog onClose={() => setMigrateOpen(false)} />
-          </DialogContent>
-        </Dialog>
-        <Dialog open={addOpen} onOpenChange={setAddOpen}>
-          <DialogTrigger asChild>
-            <Button size="icon" className="rounded-xl bg-green-500 hover:bg-green-600 h-10 w-10 shrink-0">
-              <Plus className="h-5 w-5" />
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-md">
-            <AddPlayerDialog onClose={() => setAddOpen(false)} />
-          </DialogContent>
-        </Dialog>
+        {isAdmin ? (
+          <>
+            <Dialog open={migrateOpen} onOpenChange={setMigrateOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="icon" className="rounded-xl h-10 w-10 shrink-0" title="Migrar BD">
+                  <Database className="h-4 w-4" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-md">
+                <MigrationDialog onClose={() => setMigrateOpen(false)} />
+              </DialogContent>
+            </Dialog>
+            <Dialog open={addOpen} onOpenChange={setAddOpen}>
+              <DialogTrigger asChild>
+                <Button size="icon" className="rounded-xl bg-green-500 hover:bg-green-600 h-10 w-10 shrink-0">
+                  <Plus className="h-5 w-5" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-md">
+                <AddPlayerDialog onClose={() => setAddOpen(false)} />
+              </DialogContent>
+            </Dialog>
+          </>
+        ) : (
+          <div className="flex items-center gap-1 text-[10px] text-muted-foreground px-2">
+            <Lock className="h-3 w-3" />
+            <span>solo admin</span>
+          </div>
+        )}
       </div>
 
       {/* Position filters */}
@@ -248,6 +259,7 @@ function PlayerCard({ player, index, onClick }: { player: PlayerData; index: num
 }
 
 function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: () => void }) {
+  const { isAdmin } = useAuth()
   const queryClient = useQueryClient()
   const { toast } = useToast()
   const [editOpen, setEditOpen] = useState(false)
@@ -392,7 +404,8 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
 
         {/* Action buttons */}
         <div className="flex items-center gap-1.5 shrink-0">
-          {/* Edit button */}
+          {/* Edit button - admin only */}
+          {isAdmin ? (
           <Dialog open={editOpen} onOpenChange={setEditOpen}>
             <DialogTrigger asChild>
               <Button variant="outline" size="sm" className="gap-1" onClick={handleOpenEdit}>
@@ -521,8 +534,10 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
               </div>
             </DialogContent>
           </Dialog>
+          ) : null}
 
-          {/* Delete button */}
+          {/* Delete button - admin only */}
+          {isAdmin ? (
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="outline" size="sm" className="gap-1 text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700">
@@ -551,6 +566,12 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
+          ) : (
+            <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+              <Lock className="h-3 w-3" />
+              <span>solo admin</span>
+            </div>
+          )}
         </div>
       </div>
 
