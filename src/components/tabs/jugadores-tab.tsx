@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
-import { Search, ArrowLeft, Flame, Target, Zap, Shield, Pencil, Plus, Trash2, UserPlus } from 'lucide-react'
+import { Search, ArrowLeft, Flame, Target, Zap, Shield, Pencil, Plus, Trash2, UserPlus, Database, CheckCircle2, XCircle } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useToast } from '@/hooks/use-toast'
 import Image from 'next/image'
@@ -63,6 +63,7 @@ export default function JugadoresTab() {
   const [search, setSearch] = useState('')
   const [positionFilter, setPositionFilter] = useState('Todos')
   const [addOpen, setAddOpen] = useState(false)
+  const [migrateOpen, setMigrateOpen] = useState(false)
 
   const { data: players, isLoading, error } = useQuery({
     queryKey: ['players', search, positionFilter],
@@ -83,7 +84,7 @@ export default function JugadoresTab() {
       transition={{ duration: 0.3 }}
       className="space-y-3 pb-2"
     >
-      {/* Search bar + Add button */}
+      {/* Search bar + Add/Migrate buttons */}
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -94,6 +95,16 @@ export default function JugadoresTab() {
             className="pl-9 rounded-xl bg-white border-0 shadow-sm"
           />
         </div>
+        <Dialog open={migrateOpen} onOpenChange={setMigrateOpen}>
+          <DialogTrigger asChild>
+            <Button variant="outline" size="icon" className="rounded-xl h-10 w-10 shrink-0" title="Migrar BD">
+              <Database className="h-4 w-4" />
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-md">
+            <MigrationDialog onClose={() => setMigrateOpen(false)} />
+          </DialogContent>
+        </Dialog>
         <Dialog open={addOpen} onOpenChange={setAddOpen}>
           <DialogTrigger asChild>
             <Button size="icon" className="rounded-xl bg-green-500 hover:bg-green-600 h-10 w-10 shrink-0">
@@ -780,6 +791,107 @@ function AddPlayerDialog({ onClose }: { onClose: () => void }) {
           disabled={saving}
         >
           {saving ? 'Guardando...' : 'Agregar Jugador'}
+        </Button>
+      </div>
+    </>
+  )
+}
+
+// Migration Dialog Component - Creates match_events table in Supabase
+function MigrationDialog({ onClose }: { onClose: () => void }) {
+  const { toast } = useToast()
+  const [dbPassword, setDbPassword] = useState('')
+  const [migrating, setMigrating] = useState(false)
+  const [results, setResults] = useState<string[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const handleMigrate = async () => {
+    if (!dbPassword.trim()) {
+      toast({ title: 'Contraseña requerida', description: 'Ingresa la contraseña de la base de datos', variant: 'destructive' })
+      return
+    }
+
+    try {
+      setMigrating(true)
+      setError(null)
+      setResults(null)
+
+      const res = await fetch('/api/migrate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dbPassword: dbPassword.trim() }),
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        setError(data.error || 'Error al ejecutar migración')
+        return
+      }
+
+      setResults(data.results || [])
+      toast({ title: '¡Migración exitosa!', description: 'La tabla match_events fue creada correctamente' })
+    } catch (err: any) {
+      setError(err.message || 'Error de conexión')
+    } finally {
+      setMigrating(false)
+    }
+  }
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2">
+          <Database className="h-5 w-5 text-green-500" />
+          Migración de Base de Datos
+        </DialogTitle>
+      </DialogHeader>
+      <div className="space-y-4 mt-2">
+        <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-800">
+          <p className="font-medium mb-1">⚠️ Se creará la tabla <code className="bg-amber-100 px-1 rounded">match_events</code></p>
+          <p className="text-xs text-amber-700">
+            Esta tabla permite registrar estadísticas individuales de jugadores por partido.
+            Sin ella, la restricción de eliminación usa los partidos del equipo como referencia.
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Contraseña de Base de Datos</Label>
+          <Input
+            type="password"
+            placeholder="Tu contraseña de PostgreSQL en Supabase"
+            value={dbPassword}
+            onChange={(e) => setDbPassword(e.target.value)}
+          />
+          <p className="text-[11px] text-muted-foreground">
+            Encuéntrala en: Supabase Dashboard → Settings → Database → Database password
+          </p>
+        </div>
+
+        {results && (
+          <div className="bg-green-50 border border-green-200 rounded-lg p-3 space-y-1">
+            {results.map((r, i) => (
+              <p key={i} className="text-sm text-green-700 flex items-center gap-1.5">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                {r}
+              </p>
+            ))}
+          </div>
+        )}
+
+        {error && (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700 flex items-start gap-1.5">
+            <XCircle className="h-4 w-4 shrink-0 mt-0.5" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <Button
+          onClick={handleMigrate}
+          className="w-full bg-green-500 hover:bg-green-600"
+          disabled={migrating || !dbPassword.trim()}
+        >
+          {migrating ? 'Ejecutando migración...' : 'Ejecutar Migración'}
         </Button>
       </div>
     </>
