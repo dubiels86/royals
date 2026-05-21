@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { fetchPlayers, fetchPlayerDetail, type PlayerData } from '@/lib/api'
+import { fetchPlayers, fetchPlayerDetail, fetchTeams, createPlayer, deletePlayer, type PlayerData, type CreatePlayerInput } from '@/lib/api'
 import { useAppStore } from '@/lib/store'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -11,10 +11,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Search, ArrowLeft, Flame, Target, Zap, Shield, Pencil } from 'lucide-react'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
+import { Search, ArrowLeft, Flame, Target, Zap, Shield, Pencil, Plus, Trash2, UserPlus } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useToast } from '@/hooks/use-toast'
 import Image from 'next/image'
@@ -61,6 +62,7 @@ export default function JugadoresTab() {
   const { selectedPlayerId, setSelectedPlayerId } = useAppStore()
   const [search, setSearch] = useState('')
   const [positionFilter, setPositionFilter] = useState('Todos')
+  const [addOpen, setAddOpen] = useState(false)
 
   const { data: players, isLoading, error } = useQuery({
     queryKey: ['players', search, positionFilter],
@@ -81,15 +83,27 @@ export default function JugadoresTab() {
       transition={{ duration: 0.3 }}
       className="space-y-3 pb-2"
     >
-      {/* Search bar */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder="Buscar jugador..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="pl-9 rounded-xl bg-white border-0 shadow-sm"
-        />
+      {/* Search bar + Add button */}
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar jugador..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9 rounded-xl bg-white border-0 shadow-sm"
+          />
+        </div>
+        <Dialog open={addOpen} onOpenChange={setAddOpen}>
+          <DialogTrigger asChild>
+            <Button size="icon" className="rounded-xl bg-green-500 hover:bg-green-600 h-10 w-10 shrink-0">
+              <Plus className="h-5 w-5" />
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-md">
+            <AddPlayerDialog onClose={() => setAddOpen(false)} />
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* Position filters */}
@@ -217,6 +231,7 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
   const queryClient = useQueryClient()
   const { toast } = useToast()
   const [editOpen, setEditOpen] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [editForm, setEditForm] = useState({
     first_name: '',
     last_name: '',
@@ -225,11 +240,18 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
     position: '',
     bat_hand: '',
     throw_hand: '',
+    team_id: '',
   })
 
   const { data: player, isLoading } = useQuery({
     queryKey: ['player', playerId],
     queryFn: () => fetchPlayerDetail(playerId),
+  })
+
+  // Fetch teams for the team selector in edit form
+  const { data: teams } = useQuery({
+    queryKey: ['teams'],
+    queryFn: fetchTeams,
   })
 
   const handleOpenEdit = () => {
@@ -242,6 +264,7 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
         position: player.position,
         bat_hand: player.batHand,
         throw_hand: player.throwHand,
+        team_id: player.teamId,
       })
       setEditOpen(true)
     }
@@ -260,16 +283,33 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
           position: editForm.position,
           bat_hand: editForm.bat_hand,
           throw_hand: editForm.throw_hand,
+          team_id: editForm.team_id,
         }),
       })
-      if (!res.ok) throw new Error('Failed to update player')
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: 'Error al actualizar' }))
+        throw new Error(err.error || 'Error al actualizar')
+      }
       
       queryClient.invalidateQueries({ queryKey: ['player', playerId] })
       queryClient.invalidateQueries({ queryKey: ['players'] })
       setEditOpen(false)
       toast({ title: 'Jugador actualizado', description: 'Los datos del jugador se guardaron correctamente' })
-    } catch (error) {
-      toast({ title: 'Error', description: 'No se pudo actualizar el jugador', variant: 'destructive' })
+    } catch (error: any) {
+      toast({ title: 'Error', description: error.message || 'No se pudo actualizar el jugador', variant: 'destructive' })
+    }
+  }
+
+  const handleDelete = async () => {
+    try {
+      setDeleteError(null)
+      await deletePlayer(playerId)
+      queryClient.invalidateQueries({ queryKey: ['players'] })
+      onBack()
+      toast({ title: 'Jugador eliminado', description: 'El jugador fue eliminado correctamente' })
+    } catch (error: any) {
+      setDeleteError(error.message)
+      toast({ title: 'No se puede eliminar', description: error.message, variant: 'destructive' })
     }
   }
 
@@ -326,109 +366,157 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
           </div>
         </div>
 
-        {/* Edit button */}
-        <Dialog open={editOpen} onOpenChange={setEditOpen}>
-          <DialogTrigger asChild>
-            <Button variant="outline" size="sm" className="gap-1" onClick={handleOpenEdit}>
-              <Pencil className="h-3.5 w-3.5" />
-              Editar
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Editar Jugador</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-2">
-                  <Label>Nombre</Label>
-                  <Input
-                    value={editForm.first_name}
-                    onChange={(e) => setEditForm(prev => ({ ...prev, first_name: e.target.value }))}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Apellido</Label>
-                  <Input
-                    value={editForm.last_name}
-                    onChange={(e) => setEditForm(prev => ({ ...prev, last_name: e.target.value }))}
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-2">
-                  <Label>Apodo</Label>
-                  <Input
-                    value={editForm.nickname}
-                    onChange={(e) => setEditForm(prev => ({ ...prev, nickname: e.target.value }))}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Número</Label>
-                  <Input
-                    type="number"
-                    value={editForm.number}
-                    onChange={(e) => setEditForm(prev => ({ ...prev, number: e.target.value }))}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label>Posición</Label>
-                <Select value={editForm.position} onValueChange={(v) => setEditForm(prev => ({ ...prev, position: v }))}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="P">Lanzador</SelectItem>
-                    <SelectItem value="C">Receptor</SelectItem>
-                    <SelectItem value="1B">1B</SelectItem>
-                    <SelectItem value="2B">2B</SelectItem>
-                    <SelectItem value="3B">3B</SelectItem>
-                    <SelectItem value="SS">SS</SelectItem>
-                    <SelectItem value="LF">LF</SelectItem>
-                    <SelectItem value="CF">CF</SelectItem>
-                    <SelectItem value="RF">RF</SelectItem>
-                    <SelectItem value="DH">Bateador Designado</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-2">
-                  <Label>Batea</Label>
-                  <Select value={editForm.bat_hand} onValueChange={(v) => setEditForm(prev => ({ ...prev, bat_hand: v }))}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="R">Derecha</SelectItem>
-                      <SelectItem value="L">Zurda</SelectItem>
-                      <SelectItem value="S">Switch</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label>Lanza</Label>
-                  <Select value={editForm.throw_hand} onValueChange={(v) => setEditForm(prev => ({ ...prev, throw_hand: v }))}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="R">Derecha</SelectItem>
-                      <SelectItem value="L">Zurda</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <Button onClick={handleSaveEdit} className="w-full bg-green-500 hover:bg-green-600">
-                Guardar Cambios
+        {/* Action buttons */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* Edit button */}
+          <Dialog open={editOpen} onOpenChange={setEditOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-1" onClick={handleOpenEdit}>
+                <Pencil className="h-3.5 w-3.5" />
+                Editar
               </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Editar Jugador</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label>Nombre</Label>
+                    <Input
+                      value={editForm.first_name}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, first_name: e.target.value }))}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Apellido</Label>
+                    <Input
+                      value={editForm.last_name}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, last_name: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label>Apodo</Label>
+                    <Input
+                      value={editForm.nickname}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, nickname: e.target.value }))}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Número</Label>
+                    <Input
+                      type="number"
+                      value={editForm.number}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, number: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label>Posición</Label>
+                    <Select value={editForm.position} onValueChange={(v) => setEditForm(prev => ({ ...prev, position: v }))}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="P">Lanzador</SelectItem>
+                        <SelectItem value="C">Receptor</SelectItem>
+                        <SelectItem value="1B">1B</SelectItem>
+                        <SelectItem value="2B">2B</SelectItem>
+                        <SelectItem value="3B">3B</SelectItem>
+                        <SelectItem value="SS">SS</SelectItem>
+                        <SelectItem value="LF">LF</SelectItem>
+                        <SelectItem value="CF">CF</SelectItem>
+                        <SelectItem value="RF">RF</SelectItem>
+                        <SelectItem value="DH">Bateador Designado</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Equipo</Label>
+                    <Select value={editForm.team_id} onValueChange={(v) => setEditForm(prev => ({ ...prev, team_id: v }))}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Seleccionar equipo" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(teams || []).map(team => (
+                          <SelectItem key={team.id} value={team.id}>{team.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label>Batea</Label>
+                    <Select value={editForm.bat_hand} onValueChange={(v) => setEditForm(prev => ({ ...prev, bat_hand: v }))}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="R">Derecha</SelectItem>
+                        <SelectItem value="L">Zurda</SelectItem>
+                        <SelectItem value="S">Switch</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Lanza</Label>
+                    <Select value={editForm.throw_hand} onValueChange={(v) => setEditForm(prev => ({ ...prev, throw_hand: v }))}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="R">Derecha</SelectItem>
+                        <SelectItem value="L">Zurda</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <Button onClick={handleSaveEdit} className="w-full bg-green-500 hover:bg-green-600">
+                  Guardar Cambios
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          {/* Delete button */}
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-1 text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700">
+                <Trash2 className="h-3.5 w-3.5" />
+                Eliminar
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>¿Eliminar jugador?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  ¿Estás seguro de que deseas eliminar a <strong>{player.firstName} {player.lastName}</strong>? 
+                  Esta acción no se puede deshacer. Si el jugador tiene estadísticas registradas, no podrá ser eliminado.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              {deleteError && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700">
+                  {deleteError}
+                </div>
+              )}
+              <AlertDialogFooter>
+                <AlertDialogCancel onClick={() => setDeleteError(null)}>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">
+                  Eliminar
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
       </div>
 
       {/* Batter Stats */}
@@ -517,6 +605,184 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
         </Card>
       )}
     </motion.div>
+  )
+}
+
+// Add Player Dialog Component
+function AddPlayerDialog({ onClose }: { onClose: () => void }) {
+  const queryClient = useQueryClient()
+  const { toast } = useToast()
+  const [saving, setSaving] = useState(false)
+  const [form, setForm] = useState({
+    first_name: '',
+    last_name: '',
+    nickname: '',
+    number: '',
+    position: 'DH',
+    bat_hand: 'R',
+    throw_hand: 'R',
+    team_id: '',
+  })
+
+  const { data: teams } = useQuery({
+    queryKey: ['teams'],
+    queryFn: fetchTeams,
+  })
+
+  const handleSubmit = async () => {
+    if (!form.first_name.trim() || !form.last_name.trim()) {
+      toast({ title: 'Campos requeridos', description: 'Nombre y apellido son obligatorios', variant: 'destructive' })
+      return
+    }
+    if (!form.team_id) {
+      toast({ title: 'Campo requerido', description: 'Debe seleccionar un equipo', variant: 'destructive' })
+      return
+    }
+
+    try {
+      setSaving(true)
+      await createPlayer({
+        first_name: form.first_name.trim(),
+        last_name: form.last_name.trim(),
+        nickname: form.nickname.trim() || undefined,
+        number: parseInt(form.number) || null,
+        position: form.position,
+        bat_hand: form.bat_hand,
+        throw_hand: form.throw_hand,
+        team_id: form.team_id,
+      })
+      
+      queryClient.invalidateQueries({ queryKey: ['players'] })
+      onClose()
+      toast({ title: 'Jugador creado', description: `${form.first_name} ${form.last_name} fue agregado correctamente` })
+    } catch (error: any) {
+      toast({ title: 'Error', description: error.message || 'No se pudo crear el jugador', variant: 'destructive' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2">
+          <UserPlus className="h-5 w-5 text-green-500" />
+          Agregar Jugador
+        </DialogTitle>
+      </DialogHeader>
+      <div className="space-y-4 mt-2">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <Label>Nombre *</Label>
+            <Input
+              placeholder="Nombre"
+              value={form.first_name}
+              onChange={(e) => setForm(prev => ({ ...prev, first_name: e.target.value }))}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Apellido *</Label>
+            <Input
+              placeholder="Apellido"
+              value={form.last_name}
+              onChange={(e) => setForm(prev => ({ ...prev, last_name: e.target.value }))}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <Label>Apodo</Label>
+            <Input
+              placeholder="Apodo"
+              value={form.nickname}
+              onChange={(e) => setForm(prev => ({ ...prev, nickname: e.target.value }))}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Número</Label>
+            <Input
+              type="number"
+              placeholder="#"
+              value={form.number}
+              onChange={(e) => setForm(prev => ({ ...prev, number: e.target.value }))}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <Label>Posición</Label>
+            <Select value={form.position} onValueChange={(v) => setForm(prev => ({ ...prev, position: v }))}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="P">Lanzador</SelectItem>
+                <SelectItem value="C">Receptor</SelectItem>
+                <SelectItem value="1B">1B</SelectItem>
+                <SelectItem value="2B">2B</SelectItem>
+                <SelectItem value="3B">3B</SelectItem>
+                <SelectItem value="SS">SS</SelectItem>
+                <SelectItem value="LF">LF</SelectItem>
+                <SelectItem value="CF">CF</SelectItem>
+                <SelectItem value="RF">RF</SelectItem>
+                <SelectItem value="DH">Bateador Designado</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>Equipo *</Label>
+            <Select value={form.team_id} onValueChange={(v) => setForm(prev => ({ ...prev, team_id: v }))}>
+              <SelectTrigger>
+                <SelectValue placeholder="Seleccionar equipo" />
+              </SelectTrigger>
+              <SelectContent>
+                {(teams || []).map(team => (
+                  <SelectItem key={team.id} value={team.id}>{team.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <Label>Batea</Label>
+            <Select value={form.bat_hand} onValueChange={(v) => setForm(prev => ({ ...prev, bat_hand: v }))}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="R">Derecha</SelectItem>
+                <SelectItem value="L">Zurda</SelectItem>
+                <SelectItem value="S">Switch</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>Lanza</Label>
+            <Select value={form.throw_hand} onValueChange={(v) => setForm(prev => ({ ...prev, throw_hand: v }))}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="R">Derecha</SelectItem>
+                <SelectItem value="L">Zurda</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <Button 
+          onClick={handleSubmit} 
+          className="w-full bg-green-500 hover:bg-green-600"
+          disabled={saving}
+        >
+          {saving ? 'Guardando...' : 'Agregar Jugador'}
+        </Button>
+      </div>
+    </>
   )
 }
 

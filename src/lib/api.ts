@@ -226,3 +226,38 @@ export async function fetchPlayerDetail(id: string): Promise<PlayerDetail> {
 export async function fetchStats(): Promise<StatsData> {
   return fetchJSON<StatsData>('/api/stats')
 }
+
+// Create player input type
+export interface CreatePlayerInput {
+  first_name: string
+  last_name: string
+  nickname?: string
+  number?: number | null
+  position?: string
+  bat_hand?: string
+  throw_hand?: string
+  team_id: string
+  photo?: string | null
+}
+
+export async function createPlayer(data: CreatePlayerInput): Promise<any> {
+  const res = await fetch('/api/players', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Error al crear jugador' }))
+    throw new Error(err.error || 'Error al crear jugador')
+  }
+  return res.json()
+}
+
+export async function deletePlayer(id: string): Promise<{ message: string }> {
+  const res = await fetch(`/api/players/${id}`, { method: 'DELETE' })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Error al eliminar jugador' }))
+    throw new Error(err.error || 'Error al eliminar jugador')
+  }
+  return res.json()
+}

@@ -205,7 +205,7 @@ export async function PUT(
   try {
     const { id } = await params
     const body = await request.json()
-    const { first_name, last_name, nickname, number, position, bat_hand, throw_hand, photo } = body
+    const { first_name, last_name, nickname, number, position, bat_hand, throw_hand, photo, team_id } = body
 
     const updateData: any = { updated_at: new Date().toISOString() }
     if (first_name !== undefined) updateData.first_name = first_name
@@ -216,6 +216,7 @@ export async function PUT(
     if (bat_hand !== undefined) updateData.bat_hand = bat_hand
     if (throw_hand !== undefined) updateData.throw_hand = throw_hand
     if (photo !== undefined) updateData.photo = photo
+    if (team_id !== undefined) updateData.team_id = team_id
 
     const { data, error } = await supabase
       .from('players')
@@ -230,5 +231,72 @@ export async function PUT(
   } catch (error) {
     console.error('Error updating player:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
+
+// DELETE - Delete player (with constraint: cannot delete if player has registered statistics)
+export async function DELETE(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params
+
+    // First, check if the player exists
+    const { data: player, error: playerError } = await supabase
+      .from('players')
+      .select('id, first_name, last_name, team_id')
+      .eq('id', id)
+      .single()
+
+    if (playerError || !player) {
+      return NextResponse.json({ error: 'Jugador no encontrado' }, { status: 404 })
+    }
+
+    // Check if the player has registered statistics in match_events table
+    // Try match_events table first (for future use when it's created)
+    const { data: matchEvents, error: meError } = await supabase
+      .from('match_events')
+      .select('id')
+      .eq('player_id', id)
+      .limit(1)
+
+    // If match_events table exists and player has events, block deletion
+    if (!meError && matchEvents && matchEvents.length > 0) {
+      return NextResponse.json(
+        { error: 'No se puede eliminar este jugador porque tiene estadísticas registradas en partidos' },
+        { status: 409 }
+      )
+    }
+
+    // Fallback: Check if the player's team has finished games
+    // This is used when match_events table doesn't exist yet
+    if (player.team_id) {
+      const { count: teamGames } = await supabase
+        .from('games')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'finished')
+        .or(`home_team_id.eq.${player.team_id},away_team_id.eq.${player.team_id}`)
+
+      if (teamGames && teamGames > 0) {
+        return NextResponse.json(
+          { error: `No se puede eliminar a ${player.first_name} ${player.last_name} porque su equipo tiene ${teamGames} partido(s) jugado(s) con estadísticas registradas` },
+          { status: 409 }
+        )
+      }
+    }
+
+    // Safe to delete
+    const { error: deleteError } = await supabase
+      .from('players')
+      .delete()
+      .eq('id', id)
+
+    if (deleteError) throw deleteError
+
+    return NextResponse.json({ message: 'Jugador eliminado correctamente' })
+  } catch (error) {
+    console.error('Error deleting player:', error)
+    return NextResponse.json({ error: 'Error al eliminar jugador' }, { status: 500 })
   }
 }

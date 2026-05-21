@@ -11,6 +11,58 @@ function hashCode(str: string): number {
   return hash
 }
 
+// POST - Create a new player
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const { first_name, last_name, nickname, number, position, bat_hand, throw_hand, team_id, photo } = body
+
+    if (!first_name || !last_name) {
+      return NextResponse.json({ error: 'Nombre y apellido son requeridos' }, { status: 400 })
+    }
+
+    if (!team_id) {
+      return NextResponse.json({ error: 'El equipo es requerido' }, { status: 400 })
+    }
+
+    // Verify team exists
+    const { data: team, error: teamError } = await supabase
+      .from('teams')
+      .select('id')
+      .eq('id', team_id)
+      .single()
+
+    if (teamError || !team) {
+      return NextResponse.json({ error: 'El equipo no existe' }, { status: 400 })
+    }
+
+    const insertData: any = {
+      first_name,
+      last_name,
+      nickname: nickname || null,
+      number: number || null,
+      position: position || 'DH',
+      bat_hand: bat_hand || 'R',
+      throw_hand: throw_hand || 'R',
+      team_id,
+      photo: photo || null,
+    }
+
+    const { data, error } = await supabase
+      .from('players')
+      .insert(insertData)
+      .select()
+      .single()
+
+    if (error) throw error
+
+    return NextResponse.json(data, { status: 201 })
+  } catch (error) {
+    console.error('Error creating player:', error)
+    return NextResponse.json({ error: 'Error al crear jugador' }, { status: 500 })
+  }
+}
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = request.nextUrl
