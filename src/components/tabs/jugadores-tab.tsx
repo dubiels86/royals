@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchPlayers, fetchPlayerDetail, type PlayerData } from '@/lib/api'
 import { useAppStore } from '@/lib/store'
 import { Card, CardContent } from '@/components/ui/card'
@@ -10,8 +10,14 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
-import { Search, ArrowLeft, Flame, Target, Zap, Shield } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Search, ArrowLeft, Flame, Target, Zap, Shield, Pencil } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { useToast } from '@/hooks/use-toast'
+import Image from 'next/image'
 
 const POSITION_FILTERS = [
   { key: 'Todos', label: 'Todos' },
@@ -49,45 +55,6 @@ const BATS_LABELS: Record<string, string> = {
 const THROWS_LABELS: Record<string, string> = {
   R: 'Derecha',
   L: 'Zurda',
-}
-
-const EVENT_ICONS: Record<string, string> = {
-  HOME_RUN: '⚾',
-  DOUBLE: '⚾',
-  TRIPLE: '⚾',
-  HIT: '⚾',
-  RBI: '🎯',
-  STOLEN_BASE: '💨',
-  STRIKEOUT: '🔥',
-  WALK: '🚶',
-  HIT_BY_PITCH: '🤕',
-  SAC_FLY: '🪰',
-  COMPLETE_GAME: '⭐',
-  SHUTOUT: '⭐',
-  SAVE: '🛡️',
-  ERROR: '❌',
-}
-
-const EVENT_LABELS: Record<string, string> = {
-  HOME_RUN: 'HR',
-  DOUBLE: '2B',
-  TRIPLE: '3B',
-  HIT: 'H',
-  RBI: 'RBI',
-  STOLEN_BASE: 'SB',
-  STRIKEOUT: 'K',
-  WALK: 'BB',
-  HIT_BY_PITCH: 'HBP',
-  SAC_FLY: 'SF',
-  COMPLETE_GAME: 'CG',
-  SHUTOUT: 'SHO',
-  SAVE: 'SV',
-  ERROR: 'E',
-}
-
-function inningLabel(inning: number): string {
-  const suffix = inning === 1 ? 'er' : 'a'
-  return `${inning}ª`
 }
 
 export default function JugadoresTab() {
@@ -182,12 +149,18 @@ function PlayerCard({ player, index, onClick }: { player: PlayerData; index: num
         <CardContent className="p-3">
           <div className="flex items-center gap-3">
             {/* Avatar */}
-            <div
-              className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0"
-              style={{ backgroundColor: player.teamColor }}
-            >
-              {initials}
-            </div>
+            {player.photo ? (
+              <div className="w-11 h-11 rounded-full overflow-hidden shrink-0">
+                <Image src={player.photo} alt={`${player.firstName} ${player.lastName}`} width={44} height={44} className="w-full h-full object-cover" />
+              </div>
+            ) : (
+              <div
+                className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0"
+                style={{ backgroundColor: player.teamColor }}
+              >
+                {initials}
+              </div>
+            )}
 
             {/* Info */}
             <div className="flex-1 min-w-0">
@@ -241,18 +214,69 @@ function PlayerCard({ player, index, onClick }: { player: PlayerData; index: num
 }
 
 function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: () => void }) {
+  const queryClient = useQueryClient()
+  const { toast } = useToast()
+  const [editOpen, setEditOpen] = useState(false)
+  const [editForm, setEditForm] = useState({
+    first_name: '',
+    last_name: '',
+    nickname: '',
+    number: '',
+    position: '',
+    bat_hand: '',
+    throw_hand: '',
+  })
+
   const { data: player, isLoading } = useQuery({
     queryKey: ['player', playerId],
     queryFn: () => fetchPlayerDetail(playerId),
   })
 
+  const handleOpenEdit = () => {
+    if (player) {
+      setEditForm({
+        first_name: player.firstName,
+        last_name: player.lastName,
+        nickname: player.nickname || '',
+        number: String(player.number || ''),
+        position: player.position,
+        bat_hand: player.batHand,
+        throw_hand: player.throwHand,
+      })
+      setEditOpen(true)
+    }
+  }
+
+  const handleSaveEdit = async () => {
+    try {
+      const res = await fetch(`/api/players/${playerId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          first_name: editForm.first_name,
+          last_name: editForm.last_name,
+          nickname: editForm.nickname || null,
+          number: parseInt(editForm.number) || null,
+          position: editForm.position,
+          bat_hand: editForm.bat_hand,
+          throw_hand: editForm.throw_hand,
+        }),
+      })
+      if (!res.ok) throw new Error('Failed to update player')
+      
+      queryClient.invalidateQueries({ queryKey: ['player', playerId] })
+      queryClient.invalidateQueries({ queryKey: ['players'] })
+      setEditOpen(false)
+      toast({ title: 'Jugador actualizado', description: 'Los datos del jugador se guardaron correctamente' })
+    } catch (error) {
+      toast({ title: 'Error', description: 'No se pudo actualizar el jugador', variant: 'destructive' })
+    }
+  }
+
   if (isLoading) return <PlayerDetailSkeleton />
   if (!player) return <div className="p-4 text-center text-muted-foreground">Jugador no encontrado</div>
 
   const initials = `${player.firstName.charAt(0)}${player.lastName.charAt(0)}`
-  const age = player.birthDate
-    ? Math.floor((Date.now() - new Date(player.birthDate).getTime()) / (365.25 * 24 * 60 * 60 * 1000))
-    : null
 
   return (
     <motion.div
@@ -270,22 +294,28 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
         >
           <ArrowLeft className="h-4 w-4" />
         </button>
-        <div
-          className="w-14 h-14 rounded-full flex items-center justify-center text-white font-bold text-xl"
-          style={{ backgroundColor: player.teamColor }}
-        >
-          {initials}
-        </div>
-        <div>
+        {player.photo ? (
+          <div className="w-14 h-14 rounded-full overflow-hidden shrink-0">
+            <Image src={player.photo} alt={`${player.firstName} ${player.lastName}`} width={56} height={56} className="w-full h-full object-cover" />
+          </div>
+        ) : (
+          <div
+            className="w-14 h-14 rounded-full flex items-center justify-center text-white font-bold text-xl shrink-0"
+            style={{ backgroundColor: player.teamColor }}
+          >
+            {initials}
+          </div>
+        )}
+        <div className="flex-1 min-w-0">
           <h2 className="text-lg font-bold">{player.firstName} {player.lastName}</h2>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <span>#{player.number}</span>
             <span>•</span>
             <span>{POSITION_LABELS[player.position] || player.position}</span>
             <span>•</span>
-            <span>Batea: {BATS_LABELS[player.bats] || player.bats}</span>
+            <span>Batea: {BATS_LABELS[player.batHand] || player.batHand}</span>
             <span>•</span>
-            <span>Lanza: {THROWS_LABELS[player.throws] || player.throws}</span>
+            <span>Lanza: {THROWS_LABELS[player.throwHand] || player.throwHand}</span>
           </div>
           <div className="flex items-center gap-1 mt-0.5">
             <div
@@ -295,35 +325,111 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
             <span className="text-xs text-muted-foreground">{player.teamName}</span>
           </div>
         </div>
-      </div>
 
-      {/* Personal info */}
-      <Card className="rounded-2xl shadow-sm border-0">
-        <CardContent className="p-4">
-          <div className="flex gap-4 text-sm flex-wrap">
-            {player.nationality && (
-              <div>
-                <p className="text-xs text-muted-foreground">Nacionalidad</p>
-                <p className="font-medium">{player.nationality}</p>
+        {/* Edit button */}
+        <Dialog open={editOpen} onOpenChange={setEditOpen}>
+          <DialogTrigger asChild>
+            <Button variant="outline" size="sm" className="gap-1" onClick={handleOpenEdit}>
+              <Pencil className="h-3.5 w-3.5" />
+              Editar
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Editar Jugador</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label>Nombre</Label>
+                  <Input
+                    value={editForm.first_name}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, first_name: e.target.value }))}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Apellido</Label>
+                  <Input
+                    value={editForm.last_name}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, last_name: e.target.value }))}
+                  />
+                </div>
               </div>
-            )}
-            {age !== null && (
-              <div>
-                <p className="text-xs text-muted-foreground">Edad</p>
-                <p className="font-medium">{age} años</p>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label>Apodo</Label>
+                  <Input
+                    value={editForm.nickname}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, nickname: e.target.value }))}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Número</Label>
+                  <Input
+                    type="number"
+                    value={editForm.number}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, number: e.target.value }))}
+                  />
+                </div>
               </div>
-            )}
-            <div>
-              <p className="text-xs text-muted-foreground">Batea</p>
-              <p className="font-medium">{BATS_LABELS[player.bats] || player.bats}</p>
+
+              <div className="space-y-2">
+                <Label>Posición</Label>
+                <Select value={editForm.position} onValueChange={(v) => setEditForm(prev => ({ ...prev, position: v }))}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="P">Lanzador</SelectItem>
+                    <SelectItem value="C">Receptor</SelectItem>
+                    <SelectItem value="1B">1B</SelectItem>
+                    <SelectItem value="2B">2B</SelectItem>
+                    <SelectItem value="3B">3B</SelectItem>
+                    <SelectItem value="SS">SS</SelectItem>
+                    <SelectItem value="LF">LF</SelectItem>
+                    <SelectItem value="CF">CF</SelectItem>
+                    <SelectItem value="RF">RF</SelectItem>
+                    <SelectItem value="DH">Bateador Designado</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label>Batea</Label>
+                  <Select value={editForm.bat_hand} onValueChange={(v) => setEditForm(prev => ({ ...prev, bat_hand: v }))}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="R">Derecha</SelectItem>
+                      <SelectItem value="L">Zurda</SelectItem>
+                      <SelectItem value="S">Switch</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Lanza</Label>
+                  <Select value={editForm.throw_hand} onValueChange={(v) => setEditForm(prev => ({ ...prev, throw_hand: v }))}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="R">Derecha</SelectItem>
+                      <SelectItem value="L">Zurda</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <Button onClick={handleSaveEdit} className="w-full bg-green-500 hover:bg-green-600">
+                Guardar Cambios
+              </Button>
             </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Lanza</p>
-              <p className="font-medium">{THROWS_LABELS[player.throws] || player.throws}</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+          </DialogContent>
+        </Dialog>
+      </div>
 
       {/* Batter Stats */}
       {!player.isPitcher && (
@@ -364,7 +470,6 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
               <StatBox label="K" value={player.pitcherStrikeouts} icon={<Flame className="h-3.5 w-3.5" />} color="text-green-600" />
               <StatBox label="SV" value={player.saves} icon={<Shield className="h-3.5 w-3.5" />} />
               <StatBox label="J" value={player.inningsPitched} />
-              <StatBox label="IP" value={player.inningsPitched} />
               <StatBox label="CG" value={player.completeGames} />
               <StatBox label="SHO" value={player.shutouts} />
             </div>
@@ -378,39 +483,35 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
           <CardContent className="p-4">
             <h3 className="text-sm font-bold mb-3">Partidos Recientes</h3>
             <div className="space-y-2">
-              {player.recentMatches.slice(0, 5).map((match, i) => (
-                <div key={i} className="flex items-center justify-between py-2 border-b last:border-0">
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="w-2.5 h-2.5 rounded-full"
-                      style={{ backgroundColor: match.opponentColor }}
-                    />
-                    <span className="text-sm">
-                      {match.isHome ? 'vs' : '@'} {match.opponent}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                    {match.events.map((event, j) => (
+              {player.recentMatches.slice(0, 5).map((match, i) => {
+                const isWin = match.isHome
+                  ? match.homeScore > match.awayScore
+                  : match.awayScore > match.homeScore
+
+                return (
+                  <div key={i} className="flex items-center justify-between py-2 border-b last:border-0">
+                    <div className="flex items-center gap-2">
+                      <div
+                        className="w-2.5 h-2.5 rounded-full"
+                        style={{ backgroundColor: match.opponentColor }}
+                      />
+                      <span className="text-sm">
+                        {match.isHome ? 'vs' : '@'} {match.opponentNickname || match.opponent}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold">{match.homeScore} - {match.awayScore}</span>
                       <Badge
-                        key={j}
-                        variant="secondary"
                         className={`text-[10px] px-1.5 ${
-                          event.eventType === 'HOME_RUN' ? 'bg-green-100 text-green-700' :
-                          event.eventType === 'STRIKEOUT' ? 'bg-red-100 text-red-700' :
-                          event.eventType === 'RBI' ? 'bg-amber-100 text-amber-700' :
-                          event.eventType === 'STOLEN_BASE' ? 'bg-blue-100 text-blue-700' :
-                          'bg-gray-100 text-gray-600'
+                          isWin ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'
                         }`}
                       >
-                        {EVENT_ICONS[event.eventType]} {EVENT_LABELS[event.eventType]} ({inningLabel(event.inning)})
+                        {isWin ? 'G' : 'P'}
                       </Badge>
-                    ))}
-                    {match.events.length === 0 && (
-                      <span className="text-xs text-muted-foreground">Sin eventos</span>
-                    )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           </CardContent>
         </Card>

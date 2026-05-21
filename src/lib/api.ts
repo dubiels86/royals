@@ -1,18 +1,23 @@
-// Types for Baseball League Management
+// Types for Baseball League Management - Supabase Schema
 
 export interface TeamStanding {
   id: string
   name: string
-  shortName: string
+  nickname: string
+  logo: string | null
   color: string
   played: number
   won: number
   lost: number
-  pct: number       // winning percentage
+  ties: number
+  pct: number
   runsFor: number
   runsAgainst: number
   runDiff: number
-  gamesBehind: number  // GB
+  gamesBehind: number
+  streak: string
+  last10: string
+  classification: 'clasifica' | 'comodin' | ''
 }
 
 export interface TopHitter {
@@ -22,6 +27,7 @@ export interface TopHitter {
   number: number
   position: string
   teamName: string
+  teamNickname: string
   teamColor: string
   homeRuns: number
   rbi: number
@@ -29,7 +35,7 @@ export interface TopHitter {
 }
 
 export interface LeagueData {
-  league: { id: string; name: string; season: string }
+  groups: { id: string; name: string }[]
   standings: TeamStanding[]
   topHR: TopHitter[]
   topRBI: TopHitter[]
@@ -37,37 +43,30 @@ export interface LeagueData {
 
 export interface MatchData {
   id: string
-  round: number
   date: string
   status: string
-  homeScore: number   // runs
+  homeScore: number
   awayScore: number
   homeHits: number
   awayHits: number
-  homeErrors: number
-  awayErrors: number
   innings: number
-  homeTeam: { id: string; name: string; shortName: string; color: string }
-  awayTeam: { id: string; name: string; shortName: string; color: string }
-  events: MatchEventData[]
-}
-
-export interface MatchEventData {
-  id: string
-  eventType: string
-  inning: number
-  player: { id: string; firstName: string; lastName: string }
-  teamId: string
+  stadium: string | null
+  homeTeam: { id: string; name: string; nickname: string; color: string; logo: string | null }
+  awayTeam: { id: string; name: string; nickname: string; color: string; logo: string | null }
 }
 
 export interface TeamData {
   id: string
   name: string
-  shortName: string
+  nickname: string
+  logo: string | null
   color: string
+  leagueId: string
+  leagueName: string
   playerCount: number
   won: number
   lost: number
+  ties: number
   pct: number
   runsFor: number
   runsAgainst: number
@@ -76,30 +75,37 @@ export interface TeamData {
 export interface TeamDetail {
   id: string
   name: string
-  shortName: string
+  nickname: string
+  logo: string | null
   color: string
+  stadium: string | null
   players: PlayerData[]
   recentResults: {
     opponent: string
     opponentColor: string
+    opponentNickname: string
     homeScore: number
     awayScore: number
     homeHits: number
     awayHits: number
-    homeErrors: number
-    awayErrors: number
     isHome: boolean
+    date: string
   }[]
   stats: {
     played: number
     won: number
     lost: number
+    ties: number
     pct: number
     runsFor: number
     runsAgainst: number
     runDiff: number
-    teamHR: number
-    teamRBI: number
+    battingAvg: number
+    homeRuns: number
+    rbi: number
+    era: number
+    strikeouts: number
+    saves: number
   }
 }
 
@@ -107,49 +113,51 @@ export interface PlayerData {
   id: string
   firstName: string
   lastName: string
-  number: number
+  nickname: string | null
+  number: number | null
   position: string
-  bats: string
-  throws: string
-  nationality: string | null
-  birthDate: string | null
+  batHand: string
+  throwHand: string
   photo: string | null
   teamName: string
+  teamNickname: string
   teamColor: string
   teamId: string
+  teamLogo: string | null
   // Batter stats
+  avg: number
+  homeRuns: number
+  rbi: number
   hits: number
   doubles: number
   triples: number
-  homeRuns: number
-  rbi: number
-  strikeouts: number
   walks: number
+  strikeouts: number
   stolenBases: number
-  hitByPitch: number
-  sacFlies: number
-  avg: number
   slg: number
   obp: number
   ops: number
   atBats: number
   // Pitcher stats
+  era: number
+  pitcherStrikeouts: number
+  saves: number
   completeGames: number
   shutouts: number
-  saves: number
-  era: number
   inningsPitched: number
-  pitcherStrikeouts: number
   isPitcher: boolean
 }
 
 export interface PlayerDetail extends PlayerData {
   recentMatches: {
     matchId: string
+    date: string
     opponent: string
+    opponentNickname: string
     opponentColor: string
     isHome: boolean
-    events: { eventType: string; inning: number }[]
+    homeScore: number
+    awayScore: number
   }[]
 }
 
@@ -185,8 +193,9 @@ async function fetchJSON<T>(url: string): Promise<T> {
 }
 
 // API functions
-export async function fetchLeague(): Promise<LeagueData> {
-  return fetchJSON<LeagueData>('/api/league')
+export async function fetchLeague(group?: string): Promise<LeagueData> {
+  const url = group ? `/api/league?group=${group}` : '/api/league'
+  return fetchJSON<LeagueData>(url)
 }
 
 export async function fetchMatches(round?: number): Promise<MatchData[]> {

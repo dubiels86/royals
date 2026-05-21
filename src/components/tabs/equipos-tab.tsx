@@ -1,6 +1,7 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
+import { useState, useRef } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchTeams, fetchTeamDetail, type TeamData, type TeamDetail, type PlayerData } from '@/lib/api'
 import { useAppStore } from '@/lib/store'
 import { Card, CardContent } from '@/components/ui/card'
@@ -8,8 +9,14 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
-import { Users, ArrowLeft, TrendingUp, Target, Flame } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Label } from '@/components/ui/label'
+import { Users, ArrowLeft, TrendingUp, Target, Flame, Pencil, Camera, Shield } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { useToast } from '@/hooks/use-toast'
+import Image from 'next/image'
 
 const POSITION_GROUPS: { key: string; label: string; positions: string[] }[] = [
   { key: 'pitchers', label: 'Lanzadores', positions: ['P'] },
@@ -48,17 +55,36 @@ export default function EquiposTab() {
     return <TeamDetailPanel teamId={selectedTeamId} onBack={() => setSelectedTeamId(null)} />
   }
 
+  // Group teams by league
+  const teamsByLeague = new Map<string, TeamData[]>()
+  for (const team of teams) {
+    const leagueName = team.leagueName || 'Sin Grupo'
+    const list = teamsByLeague.get(leagueName) || []
+    list.push(team)
+    teamsByLeague.set(leagueName, list)
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
+      className="space-y-4"
     >
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        {teams.map((team, index) => (
-          <TeamCard key={team.id} team={team} index={index} onClick={() => setSelectedTeamId(team.id)} />
-        ))}
-      </div>
+      {Array.from(teamsByLeague.entries()).map(([leagueName, leagueTeams]) => (
+        <div key={leagueName}>
+          <h3 className="text-sm font-bold text-muted-foreground mb-2 px-1">
+            {leagueName.includes('Grupo A') ? '🏆 Grupo A' :
+             leagueName.includes('Grupo B') ? '🏆 Grupo B' :
+             leagueName}
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {leagueTeams.map((team, index) => (
+              <TeamCard key={team.id} team={team} index={index} onClick={() => setSelectedTeamId(team.id)} />
+            ))}
+          </div>
+        </div>
+      ))}
     </motion.div>
   )
 }
@@ -79,15 +105,27 @@ function TeamCard({ team, index, onClick }: { team: TeamData; index: number; onC
         {/* Color accent bar */}
         <div className="h-1.5" style={{ backgroundColor: team.color }} />
         <CardContent className="p-3 text-center">
-          {/* Team avatar */}
-          <div
-            className="w-12 h-12 rounded-full mx-auto mb-2 flex items-center justify-center text-white font-bold text-lg"
-            style={{ backgroundColor: team.color }}
-          >
-            {team.shortName.charAt(0)}
-          </div>
+          {/* Team logo or avatar */}
+          {team.logo ? (
+            <div className="w-12 h-12 rounded-full mx-auto mb-2 overflow-hidden">
+              <Image
+                src={team.logo}
+                alt={team.name}
+                width={48}
+                height={48}
+                className="w-full h-full object-cover"
+              />
+            </div>
+          ) : (
+            <div
+              className="w-12 h-12 rounded-full mx-auto mb-2 flex items-center justify-center text-white font-bold text-lg"
+              style={{ backgroundColor: team.color }}
+            >
+              {team.nickname?.charAt(0) || team.name.charAt(0)}
+            </div>
+          )}
           <p className="text-sm font-bold truncate">{team.name}</p>
-          <p className="text-xs text-muted-foreground mb-2">{team.shortName}</p>
+          <p className="text-xs text-muted-foreground mb-2">{team.nickname}</p>
           <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground mb-2">
             <Users className="h-3 w-3" />
             {team.playerCount} jugadores
@@ -111,10 +149,79 @@ function TeamCard({ team, index, onClick }: { team: TeamData; index: number; onC
 
 function TeamDetailPanel({ teamId, onBack }: { teamId: string; onBack: () => void }) {
   const { setSelectedPlayerId, setActiveTab } = useAppStore()
+  const queryClient = useQueryClient()
+  const { toast } = useToast()
+  const [editOpen, setEditOpen] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
   const { data: team, isLoading } = useQuery({
     queryKey: ['team', teamId],
     queryFn: () => fetchTeamDetail(teamId),
   })
+
+  const [editForm, setEditForm] = useState({
+    name: '',
+    nickname: '',
+    color: '',
+    stadium: '',
+  })
+
+  const handleOpenEdit = () => {
+    if (team) {
+      setEditForm({
+        name: team.name,
+        nickname: team.nickname || '',
+        color: team.color,
+        stadium: team.stadium || '',
+      })
+      setEditOpen(true)
+    }
+  }
+
+  const handleSaveEdit = async () => {
+    try {
+      const res = await fetch(`/api/teams/${teamId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: editForm.name,
+          nickname: editForm.nickname,
+          color: editForm.color,
+          stadium: editForm.stadium,
+        }),
+      })
+      if (!res.ok) throw new Error('Failed to update team')
+      
+      queryClient.invalidateQueries({ queryKey: ['team', teamId] })
+      queryClient.invalidateQueries({ queryKey: ['teams'] })
+      setEditOpen(false)
+      toast({ title: 'Equipo actualizado', description: 'Los datos del equipo se guardaron correctamente' })
+    } catch (error) {
+      toast({ title: 'Error', description: 'No se pudo actualizar el equipo', variant: 'destructive' })
+    }
+  }
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    const formData = new FormData()
+    formData.append('file', file)
+
+    try {
+      const res = await fetch(`/api/teams/${teamId}/logo`, {
+        method: 'POST',
+        body: formData,
+      })
+      if (!res.ok) throw new Error('Failed to upload logo')
+      
+      queryClient.invalidateQueries({ queryKey: ['team', teamId] })
+      queryClient.invalidateQueries({ queryKey: ['teams'] })
+      toast({ title: 'Logo actualizado', description: 'El logo del equipo se subió correctamente' })
+    } catch (error) {
+      toast({ title: 'Error', description: 'No se pudo subir el logo', variant: 'destructive' })
+    }
+  }
 
   if (isLoading) return <TeamDetailSkeleton />
   if (!team) return <div className="p-4 text-center text-muted-foreground">Equipo no encontrado</div>
@@ -141,16 +248,115 @@ function TeamDetailPanel({ teamId, onBack }: { teamId: string; onBack: () => voi
         >
           <ArrowLeft className="h-4 w-4" />
         </button>
-        <div
-          className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold"
-          style={{ backgroundColor: team.color }}
-        >
-          {team.shortName.charAt(0)}
+        {team.logo ? (
+          <div className="w-10 h-10 rounded-full overflow-hidden shrink-0">
+            <Image src={team.logo} alt={team.name} width={40} height={40} className="w-full h-full object-cover" />
+          </div>
+        ) : (
+          <div
+            className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold shrink-0"
+            style={{ backgroundColor: team.color }}
+          >
+            {team.nickname?.charAt(0) || 'T'}
+          </div>
+        )}
+        <div className="flex-1 min-w-0">
+          <h2 className="text-lg font-bold truncate">{team.name}</h2>
+          <p className="text-xs text-muted-foreground">{team.nickname}</p>
         </div>
-        <div>
-          <h2 className="text-lg font-bold">{team.name}</h2>
-          <p className="text-xs text-muted-foreground">{team.shortName}</p>
-        </div>
+
+        {/* Edit button */}
+        <Dialog open={editOpen} onOpenChange={setEditOpen}>
+          <DialogTrigger asChild>
+            <Button variant="outline" size="sm" className="gap-1" onClick={handleOpenEdit}>
+              <Pencil className="h-3.5 w-3.5" />
+              Editar
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Editar Equipo</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              {/* Logo upload */}
+              <div className="space-y-2">
+                <Label>Logo del Equipo</Label>
+                <div className="flex items-center gap-3">
+                  {team.logo ? (
+                    <div className="w-12 h-12 rounded-full overflow-hidden">
+                      <Image src={team.logo} alt={team.name} width={48} height={48} className="w-full h-full object-cover" />
+                    </div>
+                  ) : (
+                    <div className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold" style={{ backgroundColor: team.color }}>
+                      {team.nickname?.charAt(0) || 'T'}
+                    </div>
+                  )}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Camera className="h-3.5 w-3.5" />
+                    Cambiar Logo
+                  </Button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleLogoUpload}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Nombre</Label>
+                <Input
+                  value={editForm.name}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, name: e.target.value }))}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Apodo</Label>
+                <Input
+                  value={editForm.nickname}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, nickname: e.target.value }))}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Color</Label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={editForm.color}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, color: e.target.value }))}
+                    className="w-10 h-10 rounded-lg border cursor-pointer"
+                  />
+                  <Input
+                    value={editForm.color}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, color: e.target.value }))}
+                    placeholder="#1e40af"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Estadio</Label>
+                <Input
+                  value={editForm.stadium}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, stadium: e.target.value }))}
+                />
+              </div>
+
+              <Button onClick={handleSaveEdit} className="w-full bg-green-500 hover:bg-green-600">
+                Guardar Cambios
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* Stats grid */}
@@ -169,9 +375,16 @@ function TeamDetailPanel({ teamId, onBack }: { teamId: string; onBack: () => voi
             <StatItem label="DC" value={team.stats.runDiff > 0 ? `+${team.stats.runDiff}` : `${team.stats.runDiff}`} color={team.stats.runDiff > 0 ? 'text-green-600' : team.stats.runDiff < 0 ? 'text-red-500' : undefined} />
           </div>
           <Separator className="my-3" />
-          <div className="grid grid-cols-2 gap-3 text-center">
-            <StatItem label="HR" value={team.stats.teamHR} icon={<Flame className="h-3 w-3" />} />
-            <StatItem label="RBI" value={team.stats.teamRBI} />
+          <div className="grid grid-cols-3 gap-3 text-center">
+            <StatItem label="AVG" value={team.stats.battingAvg?.toFixed(3).replace(/^0/, '') || '—'} />
+            <StatItem label="HR" value={team.stats.homeRuns} icon={<Flame className="h-3 w-3" />} />
+            <StatItem label="RBI" value={team.stats.rbi} />
+          </div>
+          <Separator className="my-3" />
+          <div className="grid grid-cols-3 gap-3 text-center">
+            <StatItem label="ERA" value={team.stats.era?.toFixed(2) || '—'} icon={<Shield className="h-3 w-3" />} />
+            <StatItem label="K" value={team.stats.strikeouts} />
+            <StatItem label="SV" value={team.stats.saves} />
           </div>
         </CardContent>
       </Card>
@@ -192,13 +405,6 @@ function TeamDetailPanel({ teamId, onBack }: { teamId: string; onBack: () => voi
                 const isLoss = result.isHome
                   ? result.homeScore < result.awayScore
                   : result.awayScore < result.homeScore
-
-                const teamRuns = result.isHome ? result.homeScore : result.awayScore
-                const teamHits = result.isHome ? result.homeHits : result.awayHits
-                const teamErrors = result.isHome ? result.homeErrors : result.awayErrors
-                const oppRuns = result.isHome ? result.awayScore : result.homeScore
-                const oppHits = result.isHome ? result.awayHits : result.homeHits
-                const oppErrors = result.isHome ? result.awayErrors : result.homeErrors
 
                 return (
                   <div key={i} className="py-2 border-b last:border-0">
@@ -226,11 +432,9 @@ function TeamDetailPanel({ teamId, onBack }: { teamId: string; onBack: () => voi
                         </Badge>
                       </div>
                     </div>
-                    {/* R-H-E line */}
                     <div className="flex items-center gap-3 text-[10px] text-muted-foreground pl-5">
-                      <span>R {teamRuns}-{oppRuns}</span>
-                      <span>H {teamHits}-{oppHits}</span>
-                      <span>E {teamErrors}-{oppErrors}</span>
+                      <span>R {result.isHome ? result.homeScore : result.awayScore}-{result.isHome ? result.awayScore : result.homeScore}</span>
+                      <span>H {result.isHome ? result.homeHits : result.awayHits}-{result.isHome ? result.awayHits : result.homeHits}</span>
                     </div>
                   </div>
                 )
@@ -260,8 +464,8 @@ function TeamDetailPanel({ teamId, onBack }: { teamId: string; onBack: () => voi
                     <span className="text-sm">{player.firstName} {player.lastName}</span>
                   </div>
                   <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-                    <span>Batea: {BATS_LABELS[player.bats] || player.bats}</span>
-                    <span>Lanza: {THROWS_LABELS[player.throws] || player.throws}</span>
+                    <span>Batea: {BATS_LABELS[player.batHand] || player.batHand}</span>
+                    <span>Lanza: {THROWS_LABELS[player.throwHand] || player.throwHand}</span>
                   </div>
                 </div>
               ))}

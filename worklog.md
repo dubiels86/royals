@@ -178,3 +178,39 @@ Stage Summary:
 - Navigation flows properly between tabs
 - Box score layout now resembles real baseball scoring
 - ESLint passes with zero errors
+---
+Task ID: 1
+Agent: Main Agent
+Task: Migrate from Prisma/SQLite to Supabase, implement Group A/B standings with classification, and add team/player editing
+
+Work Log:
+- Inspected current codebase state (7 API routes, 5 tab components, Prisma/SQLite)
+- Inspected Supabase database schema (12 tables, 20 teams, 240 players, 90 games, standings, team_stats)
+- Installed @supabase/supabase-js v2.106.1
+- Created Supabase client (src/lib/supabase.ts) with service role key for server + anon key for browser
+- Updated types (src/lib/api.ts) to match Supabase schema (nickname, batHand, throwHand, etc.)
+- Added selectedGroup to Zustand store (src/lib/store.ts)
+- Rewrote all 7 API routes to use Supabase instead of Prisma:
+  - /api/league - Group A/B switching, standings with classification (clasifica/comodin)
+  - /api/matches - Games from Supabase with auto-round detection
+  - /api/teams - Teams with league grouping
+  - /api/teams/[id] - Team detail with recent results + PUT for editing
+  - /api/players - Players with position/search filters
+  - /api/players/[id] - Player detail + PUT for editing
+  - /api/stats - League-wide statistics
+- Added logo upload endpoint (/api/teams/[id]/logo/route.ts) using Supabase Storage
+- Updated all 5 tab components for new data structure
+- Liga tab: Group A/B switching, standings with clasifica/comodin classification
+- Equipos tab: Team edit dialog with logo upload, color picker, stadium editing
+- Jugadores tab: Player edit dialog with position/bat/throw selectors
+- Updated page.tsx title to "Estrellas de la Capital"
+- Updated next.config.ts with Supabase image remote patterns
+- All API endpoints tested and working
+
+Stage Summary:
+- Full migration from Prisma/SQLite to Supabase completed
+- Group A/B switching implemented with classification indicators (1st-2nd = clasifica, 3rd-6th = comodin)
+- Team editing (name, nickname, color, stadium, logo upload) implemented
+- Player editing (name, nickname, number, position, bat_hand, throw_hand) implemented
+- Player stats distributed from team_stats since Supabase lacks player_stats table
+- All endpoints functional with real Supabase data

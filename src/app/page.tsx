@@ -49,8 +49,8 @@ export default function Home() {
                 <span className="text-sm">⚾</span>
               </div>
               <div>
-                <h1 className="text-base font-bold leading-tight">Liga de Béisbol 2025</h1>
-                <p className="text-[10px] text-muted-foreground leading-none">Temporada 2025</p>
+                <h1 className="text-base font-bold leading-tight">Estrellas de la Capital</h1>
+                <p className="text-[10px] text-muted-foreground leading-none">Temporada 2025-2026</p>
               </div>
             </div>
           </div>

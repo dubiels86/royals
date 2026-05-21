@@ -5,7 +5,6 @@ import { fetchStats } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Separator } from '@/components/ui/separator'
 import { BarChart3, Target, Flame, Zap, Shield, Trophy, Home, Plane } from 'lucide-react'
 import { motion } from 'framer-motion'
 import {
@@ -55,7 +54,7 @@ export default function EstadisticasTab() {
 
   // Prepare pie data
   const pieData = runsByPosition.map((g, i) => ({
-    name: g.position,
+    name: POSITION_LABELS[g.position] || g.position,
     value: g.runs,
     color: CHART_COLORS[i % CHART_COLORS.length],
   }))
