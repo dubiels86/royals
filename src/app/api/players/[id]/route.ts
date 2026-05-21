@@ -2,16 +2,6 @@ import { supabase } from '@/lib/supabase'
 import { NextRequest, NextResponse } from 'next/server'
 import { computePlayerStats } from '@/lib/stats-computer'
 
-function hashCode(str: string): number {
-  let hash = 0
-  for (let i = 0; i < str.length; i++) {
-    const char = str.charCodeAt(i)
-    hash = ((hash << 5) - hash) + char
-    hash |= 0
-  }
-  return hash
-}
-
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -38,7 +28,16 @@ export async function GET(
 
     const isPitcher = player.position === 'P'
 
-    // Try to get real stats from match_events
+    // Default empty stats
+    const emptyBatterStats = {
+      avg: 0, homeRuns: 0, rbi: 0, hits: 0, doubles: 0, triples: 0,
+      walks: 0, strikeouts: 0, stolenBases: 0, slg: 0, obp: 0, ops: 0, atBats: 0,
+    }
+    const emptyPitcherStats = {
+      era: 0, pitcherStrikeouts: 0, saves: 0, completeGames: 0, shutouts: 0, inningsPitched: 0,
+    }
+
+    // Try to get real stats from match_events ONLY
     const realStats = await computePlayerStats(player.id)
 
     let playerStats: any
@@ -49,8 +48,7 @@ export async function GET(
 
       if (isPitcher && ps) {
         playerStats = {
-          avg: 0, homeRuns: 0, rbi: 0, hits: 0, doubles: 0, triples: 0,
-          walks: 0, strikeouts: 0, stolenBases: 0, slg: 0, obp: 0, ops: 0, atBats: 0,
+          ...emptyBatterStats,
           era: ps.era,
           pitcherStrikeouts: ps.strikeouts,
           saves: ps.saves,
@@ -58,6 +56,7 @@ export async function GET(
           shutouts: 0,
           inningsPitched: ps.inningsPitched,
           isPitcher: true,
+          hasStats: true,
         }
       } else if (!isPitcher && bs) {
         playerStats = {
@@ -74,109 +73,20 @@ export async function GET(
           obp: bs.obp,
           ops: bs.ops,
           atBats: bs.atBats,
-          era: 0, pitcherStrikeouts: 0, saves: 0, completeGames: 0, shutouts: 0, inningsPitched: 0,
+          ...emptyPitcherStats,
           isPitcher: false,
+          hasStats: true,
         }
       }
     }
 
-    // Fallback to synthetic stats
+    // No real stats - return empty
     if (!playerStats) {
-      const seed = hashCode(player.id)
-      const variation = 0.5 + (Math.abs(seed) % 100) / 100
-
-      // Get team stats
-      const { data: teamStats } = await supabase
-        .from('team_stats')
-        .select('*')
-        .eq('team_id', player.team_id)
-        .single()
-
-      const ts = teamStats || {}
-      const teamBattingAvg = parseFloat(ts.batting_average) || 0.250
-      const teamHR = ts.home_runs || 0
-      const teamRBI = ts.rbi || 0
-      const teamSB = ts.stolen_bases || 0
-      const teamERA = parseFloat(ts.era) || 4.50
-      const teamK = ts.strikeouts || 0
-      const teamSV = ts.saves || 0
-
-      // Get player ranking within team for stat distribution
-      const { data: teammates } = await supabase
-        .from('players')
-        .select('id, position')
-        .eq('team_id', player.team_id)
-
-      const positionTeammates = (teammates || []).filter((t: any) => t.position !== 'P')
-      const pitcherTeammates = (teammates || []).filter((t: any) => t.position === 'P')
-
-      if (isPitcher) {
-        const idx = pitcherTeammates.findIndex((p: any) => p.id === player.id)
-        const n = pitcherTeammates.length || 1
-        const weight = (n - idx) / (n * (n + 1) / 2)
-
-        const k = Math.max(0, Math.round(teamK * weight * variation))
-        const sv = Math.max(0, Math.round(teamSV * weight * variation * 0.5))
-        const era = Math.min(8.0, Math.max(0.5, teamERA * (0.6 + variation * 0.8)))
-        const cg = Math.max(0, Math.round(variation * 2))
-        const sho = Math.max(0, Math.round(variation * 0.5))
-
-        // Get team game count for IP
-        const { count: teamGames } = await supabase
-          .from('games')
-          .select('*', { count: 'exact', head: true })
-          .eq('status', 'finished')
-          .or(`home_team_id.eq.${player.team_id},away_team_id.eq.${player.team_id}`)
-
-        playerStats = {
-          avg: 0, homeRuns: 0, rbi: 0, hits: 0, doubles: 0, triples: 0,
-          walks: 0, strikeouts: 0, stolenBases: 0, slg: 0, obp: 0, ops: 0, atBats: 0,
-          era: parseFloat(era.toFixed(2)),
-          pitcherStrikeouts: k,
-          saves: sv,
-          completeGames: cg,
-          shutouts: sho,
-          inningsPitched: teamGames || 0,
-          isPitcher: true,
-        }
-      } else {
-        const idx = positionTeammates.findIndex((p: any) => p.id === player.id)
-        const n = positionTeammates.length || 1
-        const weight = (n - idx) / (n * (n + 1) / 2)
-
-        const hr = Math.max(0, Math.round(teamHR * weight * variation))
-        const rbi = Math.max(0, Math.round(teamRBI * weight * variation))
-        const avg = Math.min(0.450, Math.max(0.150, teamBattingAvg * (0.7 + variation * 0.6)))
-        const sb = Math.max(0, Math.round(teamSB * weight * variation))
-        const ab = Math.round(80 + (Math.abs(seed) % 120))
-        const hits = Math.round(avg * ab)
-        const doubles = Math.max(0, Math.round(hits * 0.2 * variation))
-        const triples = Math.max(0, Math.round(hits * 0.03 * variation))
-        const walks = Math.max(0, Math.round(ab * 0.08 * variation))
-        const strikeouts = Math.max(0, Math.round(ab * 0.18 * variation))
-
-        const totalBases = (hits - doubles - triples - hr) + (doubles * 2) + (triples * 3) + (hr * 4)
-        const slg = ab > 0 ? parseFloat((totalBases / ab).toFixed(3)) : 0
-        const obp = (ab + walks) > 0 ? parseFloat(((hits + walks) / (ab + walks)).toFixed(3)) : 0
-        const ops = parseFloat((obp + slg).toFixed(3))
-
-        playerStats = {
-          avg: parseFloat(avg.toFixed(3)),
-          homeRuns: hr,
-          rbi,
-          hits,
-          doubles,
-          triples,
-          walks,
-          strikeouts,
-          stolenBases: sb,
-          slg,
-          obp,
-          ops,
-          atBats: ab,
-          era: 0, pitcherStrikeouts: 0, saves: 0, completeGames: 0, shutouts: 0, inningsPitched: 0,
-          isPitcher: false,
-        }
+      playerStats = {
+        ...emptyBatterStats,
+        ...emptyPitcherStats,
+        isPitcher,
+        hasStats: false,
       }
     }
 
@@ -311,22 +221,6 @@ export async function DELETE(
         { error: 'No se puede eliminar este jugador porque tiene estadísticas registradas en partidos' },
         { status: 409 }
       )
-    }
-
-    // Fallback: Check if the player's team has finished games
-    if (player.team_id) {
-      const { count: teamGames } = await supabase
-        .from('games')
-        .select('*', { count: 'exact', head: true })
-        .eq('status', 'finished')
-        .or(`home_team_id.eq.${player.team_id},away_team_id.eq.${player.team_id}`)
-
-      if (teamGames && teamGames > 0) {
-        return NextResponse.json(
-          { error: `No se puede eliminar a ${player.first_name} ${player.last_name} porque su equipo tiene ${teamGames} partido(s) jugado(s) con estadísticas registradas` },
-          { status: 409 }
-        )
-      }
     }
 
     // Safe to delete

@@ -158,6 +158,7 @@ export default function JugadoresTab() {
 
 function PlayerCard({ player, index, onClick }: { player: PlayerData; index: number; onClick: () => void }) {
   const initials = `${player.firstName.charAt(0)}${player.lastName.charAt(0)}`
+  const hasStats = (player as any).hasStats === true
 
   return (
     <motion.div
@@ -207,8 +208,15 @@ function PlayerCard({ player, index, onClick }: { player: PlayerData; index: num
               </div>
             </div>
 
-            {/* Stats */}
-            {player.isPitcher ? (
+            {/* Stats - show dash when no real stats */}
+            {!hasStats ? (
+              <div className="flex items-center gap-3 shrink-0">
+                <div className="text-center">
+                  <p className="text-sm font-bold text-muted-foreground">—</p>
+                  <p className="text-[10px] text-muted-foreground">{player.isPitcher ? 'ERA' : 'AVG'}</p>
+                </div>
+              </div>
+            ) : player.isPitcher ? (
               <div className="flex items-center gap-3 shrink-0">
                 <div className="text-center">
                   <p className="text-sm font-bold">{player.era.toFixed(2)}</p>
@@ -328,6 +336,7 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
   if (!player) return <div className="p-4 text-center text-muted-foreground">Jugador no encontrado</div>
 
   const initials = `${player.firstName.charAt(0)}${player.lastName.charAt(0)}`
+  const hasStats = (player as any).hasStats === true
 
   return (
     <motion.div
@@ -530,8 +539,18 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
         </div>
       </div>
 
-      {/* Batter Stats */}
-      {!player.isPitcher && (
+      {/* No stats message */}
+      {!hasStats && (
+        <Card className="rounded-2xl shadow-sm border-0 bg-gray-50">
+          <CardContent className="p-4 text-center">
+            <p className="text-sm font-medium text-muted-foreground">Sin estadísticas registradas</p>
+            <p className="text-xs text-muted-foreground mt-1">Las estadísticas aparecerán cuando se registren datos en los partidos</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Batter Stats - only show detailed stats when there are real stats */}
+      {!player.isPitcher && hasStats && (
         <Card className="rounded-2xl shadow-sm border-0">
           <CardContent className="p-4">
             <h3 className="text-sm font-bold mb-3 flex items-center gap-1.5">
@@ -556,8 +575,8 @@ function PlayerProfilePanel({ playerId, onBack }: { playerId: string; onBack: ()
         </Card>
       )}
 
-      {/* Pitcher Stats */}
-      {player.isPitcher && (
+      {/* Pitcher Stats - only show detailed stats when there are real stats */}
+      {player.isPitcher && hasStats && (
         <Card className="rounded-2xl shadow-sm border-0">
           <CardContent className="p-4">
             <h3 className="text-sm font-bold mb-3 flex items-center gap-1.5">

@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Trophy, TrendingUp } from 'lucide-react'
+import { Trophy, TrendingUp, Users } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import Image from 'next/image'
 
@@ -176,101 +176,113 @@ export default function LigaTab() {
         </CardContent>
       </Card>
 
-      {/* Top HR Leaders */}
-      <Card className="rounded-2xl shadow-sm border-0 bg-white">
-        <CardHeader className="pb-2 pt-4 px-4">
-          <CardTitle className="text-base font-bold flex items-center gap-2">
-            <TrendingUp className="h-4 w-4 text-green-500" />
-            Líderes de Jonrones
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="px-4 pb-4 space-y-2">
-          {topHR.slice(0, 5).map((hitter, index) => (
-            <motion.div
-              key={hitter.id}
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: index * 0.05 }}
-              className="flex items-center justify-between py-2 border-b last:border-0"
-            >
-              <div className="flex items-center gap-3">
-                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                  index === 0 ? 'bg-yellow-400 text-yellow-900' :
-                  index === 1 ? 'bg-gray-300 text-gray-700' :
-                  index === 2 ? 'bg-amber-600 text-white' :
-                  'bg-gray-100 text-muted-foreground'
-                }`}>
-                  {index + 1}
-                </span>
-                <div>
-                  <p className="text-sm font-medium">{hitter.firstName} {hitter.lastName}</p>
-                  <div className="flex items-center gap-1.5">
-                    <div
-                      className="w-2 h-2 rounded-full"
-                      style={{ backgroundColor: hitter.teamColor }}
-                    />
-                    <p className="text-xs text-muted-foreground">{hitter.teamName}</p>
+      {/* Top HR Leaders - only show if there are players with real stats */}
+      {topHR.length > 0 ? (
+        <Card className="rounded-2xl shadow-sm border-0 bg-white">
+          <CardHeader className="pb-2 pt-4 px-4">
+            <CardTitle className="text-base font-bold flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-green-500" />
+              Líderes de Jonrones
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="px-4 pb-4 space-y-2">
+            {topHR.slice(0, 5).map((hitter, index) => (
+              <motion.div
+                key={hitter.id}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: index * 0.05 }}
+                className="flex items-center justify-between py-2 border-b last:border-0"
+              >
+                <div className="flex items-center gap-3">
+                  <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                    index === 0 ? 'bg-yellow-400 text-yellow-900' :
+                    index === 1 ? 'bg-gray-300 text-gray-700' :
+                    index === 2 ? 'bg-amber-600 text-white' :
+                    'bg-gray-100 text-muted-foreground'
+                  }`}>
+                    {index + 1}
+                  </span>
+                  <div>
+                    <p className="text-sm font-medium">{hitter.firstName} {hitter.lastName}</p>
+                    <div className="flex items-center gap-1.5">
+                      <div
+                        className="w-2 h-2 rounded-full"
+                        style={{ backgroundColor: hitter.teamColor }}
+                      />
+                      <p className="text-xs text-muted-foreground">{hitter.teamName}</p>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge variant="secondary" className="bg-green-100 text-green-700 font-bold text-xs">
-                  {hitter.homeRuns} HR
-                </Badge>
-                <span className="text-xs text-muted-foreground">{hitter.rbi} RBI</span>
-              </div>
-            </motion.div>
-          ))}
-        </CardContent>
-      </Card>
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary" className="bg-green-100 text-green-700 font-bold text-xs">
+                    {hitter.homeRuns} HR
+                  </Badge>
+                  <span className="text-xs text-muted-foreground">{hitter.rbi} RBI</span>
+                </div>
+              </motion.div>
+            ))}
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="rounded-2xl shadow-sm border-0 bg-white">
+          <CardContent className="p-6 text-center">
+            <Users className="h-10 w-10 text-gray-300 mx-auto mb-2" />
+            <p className="text-sm font-medium text-muted-foreground">Sin estadísticas de jugadores</p>
+            <p className="text-xs text-muted-foreground mt-1">Las estadísticas aparecerán cuando se registren jugadores y partidos</p>
+          </CardContent>
+        </Card>
+      )}
 
-      {/* Top RBI Leaders */}
-      <Card className="rounded-2xl shadow-sm border-0 bg-white">
-        <CardHeader className="pb-2 pt-4 px-4">
-          <CardTitle className="text-base font-bold flex items-center gap-2">
-            <Trophy className="h-4 w-4 text-amber-500" />
-            Líderes de Impulsadas
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="px-4 pb-4 space-y-2">
-          {topRBI.slice(0, 5).map((hitter, index) => (
-            <motion.div
-              key={hitter.id}
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: index * 0.05 }}
-              className="flex items-center justify-between py-2 border-b last:border-0"
-            >
-              <div className="flex items-center gap-3">
-                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                  index === 0 ? 'bg-yellow-400 text-yellow-900' :
-                  index === 1 ? 'bg-gray-300 text-gray-700' :
-                  index === 2 ? 'bg-amber-600 text-white' :
-                  'bg-gray-100 text-muted-foreground'
-                }`}>
-                  {index + 1}
-                </span>
-                <div>
-                  <p className="text-sm font-medium">{hitter.firstName} {hitter.lastName}</p>
-                  <div className="flex items-center gap-1.5">
-                    <div
-                      className="w-2 h-2 rounded-full"
-                      style={{ backgroundColor: hitter.teamColor }}
-                    />
-                    <p className="text-xs text-muted-foreground">{hitter.teamName}</p>
+      {/* Top RBI Leaders - only show if there are players with real stats */}
+      {topRBI.length > 0 && (
+        <Card className="rounded-2xl shadow-sm border-0 bg-white">
+          <CardHeader className="pb-2 pt-4 px-4">
+            <CardTitle className="text-base font-bold flex items-center gap-2">
+              <Trophy className="h-4 w-4 text-amber-500" />
+              Líderes de Impulsadas
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="px-4 pb-4 space-y-2">
+            {topRBI.slice(0, 5).map((hitter, index) => (
+              <motion.div
+                key={hitter.id}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: index * 0.05 }}
+                className="flex items-center justify-between py-2 border-b last:border-0"
+              >
+                <div className="flex items-center gap-3">
+                  <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                    index === 0 ? 'bg-yellow-400 text-yellow-900' :
+                    index === 1 ? 'bg-gray-300 text-gray-700' :
+                    index === 2 ? 'bg-amber-600 text-white' :
+                    'bg-gray-100 text-muted-foreground'
+                  }`}>
+                    {index + 1}
+                  </span>
+                  <div>
+                    <p className="text-sm font-medium">{hitter.firstName} {hitter.lastName}</p>
+                    <div className="flex items-center gap-1.5">
+                      <div
+                        className="w-2 h-2 rounded-full"
+                        style={{ backgroundColor: hitter.teamColor }}
+                      />
+                      <p className="text-xs text-muted-foreground">{hitter.teamName}</p>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge variant="secondary" className="bg-amber-100 text-amber-700 font-bold text-xs">
-                  {hitter.rbi} RBI
-                </Badge>
-                <span className="text-xs text-muted-foreground">{hitter.homeRuns} HR</span>
-              </div>
-            </motion.div>
-          ))}
-        </CardContent>
-      </Card>
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary" className="bg-amber-100 text-amber-700 font-bold text-xs">
+                    {hitter.rbi} RBI
+                  </Badge>
+                  <span className="text-xs text-muted-foreground">{hitter.homeRuns} HR</span>
+                </div>
+              </motion.div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
     </motion.div>
   )
 }
@@ -293,19 +305,6 @@ function LigaSkeleton() {
               <Skeleton className="h-4 w-6" />
               <Skeleton className="h-4 w-6" />
               <Skeleton className="h-4 w-6" />
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-      <Card className="rounded-2xl shadow-sm border-0">
-        <CardContent className="p-4">
-          <Skeleton className="h-5 w-32 mb-4" />
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-2 py-2">
-              <Skeleton className="h-6 w-6 rounded-full" />
-              <Skeleton className="h-4 w-32" />
-              <div className="flex-1" />
-              <Skeleton className="h-5 w-12 rounded-full" />
             </div>
           ))}
         </CardContent>

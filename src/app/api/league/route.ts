@@ -1,15 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import { NextRequest, NextResponse } from 'next/server'
-
-function hashCode(str: string): number {
-  let hash = 0
-  for (let i = 0; i < str.length; i++) {
-    const char = str.charCodeAt(i)
-    hash = ((hash << 5) - hash) + char
-    hash |= 0
-  }
-  return hash
-}
+import { computeRealPlayerStats } from '@/lib/stats-computer'
 
 export async function GET(request: NextRequest) {
   try {
@@ -99,80 +90,76 @@ export async function GET(request: NextRequest) {
       }
     })
 
-    // Get team_stats for generating player-level leaders
-    const { data: teamStats } = await supabase
-      .from('team_stats')
-      .select('home_runs, rbi, batting_average, stolen_bases, era, strikeouts, saves, team_id')
+    // Get real stats from match_events for player leaders
+    const realStatsMap = await computeRealPlayerStats()
 
-    const teamStatsMap = new Map((teamStats || []).map((ts: any) => [ts.team_id, ts]))
+    // Build leader lists ONLY from real match_events data
+    const allBatters: any[] = []
+    const allPitchers: any[] = []
 
-    // Get all non-pitcher players with team info
-    const { data: batters } = await supabase
+    // Get all players with team info
+    const { data: players } = await supabase
       .from('players')
       .select('id, first_name, last_name, number, position, team_id')
-      .neq('position', 'P')
 
-    // Get team info for batters
-    const batterTeamIds = [...new Set((batters || []).map((b: any) => b.team_id))]
-    const { data: batterTeams } = await supabase
-      .from('teams')
-      .select('id, name, nickname, color')
-      .in('id', batterTeamIds)
+    if (players && players.length > 0) {
+      const playerTeamIds = [...new Set(players.map((p: any) => p.team_id))]
+      const { data: playerTeams } = await supabase
+        .from('teams')
+        .select('id, name, nickname, color')
+        .in('id', playerTeamIds)
 
-    const batterTeamMap = new Map((batterTeams || []).map((t: any) => [t.id, t]))
+      const playerTeamMap = new Map((playerTeams || []).map((t: any) => [t.id, t]))
 
-    // Group batters by team for stat distribution
-    const battersByTeam = new Map<string, any[]>()
-    for (const b of batters || []) {
-      const list = battersByTeam.get(b.team_id) || []
-      list.push(b)
-      battersByTeam.set(b.team_id, list)
+      for (const player of players) {
+        const realStats = realStatsMap.get(player.id)
+        if (!realStats?.hasRealStats) continue // Skip players without real stats
+
+        const teamInfo = playerTeamMap.get(player.team_id) || {}
+        const isPitcher = player.position === 'P'
+
+        if (!isPitcher && realStats.batterStats) {
+          const bs = realStats.batterStats
+          allBatters.push({
+            id: player.id,
+            firstName: player.first_name,
+            lastName: player.last_name,
+            number: player.number || 0,
+            position: player.position,
+            teamName: teamInfo.name || '',
+            teamNickname: teamInfo.nickname || '',
+            teamColor: teamInfo.color || '#666',
+            homeRuns: bs.homeRuns,
+            rbi: bs.rbi,
+            avg: bs.avg,
+            stolenBases: bs.stolenBases,
+          })
+        }
+
+        if (isPitcher && realStats.pitcherStats) {
+          const ps = realStats.pitcherStats
+          allPitchers.push({
+            id: player.id,
+            firstName: player.first_name,
+            lastName: player.last_name,
+            number: player.number || 0,
+            position: player.position,
+            teamName: teamInfo.name || '',
+            teamNickname: teamInfo.nickname || '',
+            teamColor: teamInfo.color || '#666',
+            era: ps.era,
+            strikeouts: ps.strikeouts,
+            saves: ps.saves,
+          })
+        }
+      }
     }
 
-    const allHitters: any[] = []
-
-    for (const [teamId, teamBatters] of battersByTeam) {
-      const ts = teamStatsMap.get(teamId)
-      const teamInfo = batterTeamMap.get(teamId) || {}
-      if (!ts) continue
-
-      const teamHR = ts.home_runs || 0
-      const teamRBI = ts.rbi || 0
-      const teamAVG = parseFloat(ts.batting_average) || 0
-      const teamSB = ts.stolen_bases || 0
-
-      teamBatters.forEach((b: any, i: number) => {
-        const seed = hashCode(b.id)
-        const variation = 0.5 + (Math.abs(seed) % 100) / 100
-        const weight = (teamBatters.length - i) / (teamBatters.length * (teamBatters.length + 1) / 2)
-
-        const hr = Math.max(0, Math.round(teamHR * weight * variation))
-        const rbi = Math.max(0, Math.round(teamRBI * weight * variation))
-        const avg = Math.min(0.450, Math.max(0.150, teamAVG * (0.7 + variation * 0.6)))
-        const sb = Math.max(0, Math.round(teamSB * weight * variation))
-
-        allHitters.push({
-          id: b.id,
-          firstName: b.first_name,
-          lastName: b.last_name,
-          number: b.number || 0,
-          position: b.position,
-          teamName: teamInfo.name || '',
-          teamNickname: teamInfo.nickname || '',
-          teamColor: teamInfo.color || '#666',
-          homeRuns: hr,
-          rbi,
-          avg: parseFloat(avg.toFixed(3)),
-          stolenBases: sb,
-        })
-      })
-    }
-
-    const topHR = allHitters
+    const topHR = allBatters
       .sort((a, b) => b.homeRuns - a.homeRuns || b.rbi - a.rbi)
       .slice(0, 10)
 
-    const topRBI = allHitters
+    const topRBI = allBatters
       .sort((a, b) => b.rbi - a.rbi || b.homeRuns - a.homeRuns)
       .slice(0, 10)
 

@@ -149,6 +149,7 @@ export interface PlayerData {
   shutouts: number
   inningsPitched: number
   isPitcher: boolean
+  hasStats?: boolean
 }
 
 export interface PlayerDetail extends PlayerData {
