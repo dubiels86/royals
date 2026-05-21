@@ -1,13 +1,12 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   fetchMatchEvents,
   saveMatchEvents,
   BATTER_EVENT_TYPES,
   PITCHER_EVENT_TYPES,
-  type MatchEventPlayerStats,
   type MatchData,
 } from '@/lib/api'
 import { supabaseBrowser } from '@/lib/supabase'
@@ -16,9 +15,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ArrowLeft, CheckCircle2, Loader2, Minus, Plus, Save, Trash2, FileText, ChevronDown, ChevronUp } from 'lucide-react'
+import { CheckCircle2, Loader2, Minus, Plus, Save, Trash2, FileText, ChevronDown, ChevronUp, Calculator } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useToast } from '@/hooks/use-toast'
 import Image from 'next/image'
@@ -49,9 +47,7 @@ export default function MatchStatsDialog({ match, open, onOpenChange }: MatchSta
   const [activeTeam, setActiveTeam] = useState<'home' | 'away'>('home')
   const [expandedPlayer, setExpandedPlayer] = useState<string | null>(null)
   const [hasChanges, setHasChanges] = useState(false)
-
-  const isFinished = match.status === 'FINISHED'
-  const isLive = match.status === 'LIVE'
+  const [finalize, setFinalize] = useState(false)
 
   // Fetch existing match events
   const { data: eventsData, isLoading: eventsLoading } = useQuery({
@@ -115,6 +111,25 @@ export default function MatchStatsDialog({ match, open, onOpenChange }: MatchSta
     setHasChanges(false)
   }, [homeRoster, awayRoster, eventsData])
 
+  // Auto-calculate game result from player stats
+  const calculatedResult = useMemo(() => {
+    let homeScore = 0, awayScore = 0, homeHits = 0, awayHits = 0
+
+    // Home team stats
+    for (const p of homePlayers) {
+      homeScore += p.stats['R'] || 0
+      homeHits += p.stats['H'] || 0
+    }
+
+    // Away team stats
+    for (const p of awayPlayers) {
+      awayScore += p.stats['R'] || 0
+      awayHits += p.stats['H'] || 0
+    }
+
+    return { homeScore, awayScore, homeHits, awayHits }
+  }, [homePlayers, awayPlayers])
+
   const updatePlayerStat = useCallback((
     team: 'home' | 'away',
     playerId: string,
@@ -166,17 +181,19 @@ export default function MatchStatsDialog({ match, open, onOpenChange }: MatchSta
       await saveMatchEvents({
         game_id: match.id,
         events,
+        finalize,
       })
 
       queryClient.invalidateQueries({ queryKey: ['match-events', match.id] })
       queryClient.invalidateQueries({ queryKey: ['stats'] })
       queryClient.invalidateQueries({ queryKey: ['players'] })
       queryClient.invalidateQueries({ queryKey: ['matches'] })
+      queryClient.invalidateQueries({ queryKey: ['league'] })
       setHasChanges(false)
 
       toast({
-        title: 'Estadísticas guardadas',
-        description: `Se guardaron ${events.length} registros para el partido`,
+        title: finalize ? 'Partido finalizado' : 'Estadísticas guardadas',
+        description: `Resultado: ${calculatedResult.homeScore}-${calculatedResult.awayScore} | ${events.length} registros guardados`,
       })
     } catch (error: any) {
       toast({
@@ -192,13 +209,14 @@ export default function MatchStatsDialog({ match, open, onOpenChange }: MatchSta
   const handleClear = async () => {
     try {
       setSaving(true)
-      // Reset all stats to empty
       setHomePlayers(prev => prev.map(p => ({ ...p, stats: {} })))
       setAwayPlayers(prev => prev.map(p => ({ ...p, stats: {} })))
 
       await saveMatchEvents({ game_id: match.id, events: [] })
       queryClient.invalidateQueries({ queryKey: ['match-events', match.id] })
       queryClient.invalidateQueries({ queryKey: ['stats'] })
+      queryClient.invalidateQueries({ queryKey: ['matches'] })
+      queryClient.invalidateQueries({ queryKey: ['league'] })
       setHasChanges(false)
 
       toast({ title: 'Estadísticas eliminadas', description: 'Se eliminaron todas las estadísticas del partido' })
@@ -216,11 +234,12 @@ export default function MatchStatsDialog({ match, open, onOpenChange }: MatchSta
   const getPlayers = (team: 'home' | 'away') => team === 'home' ? homePlayers : awayPlayers
 
   const hasExistingStats = (eventsData?.totalEvents || 0) > 0
+  const hasAnyPlayerStats = [...homePlayers, ...awayPlayers].some(p => Object.values(p.stats).some(v => v > 0))
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[95vh] p-0 gap-0 overflow-hidden">
-        {/* Header */}
+        {/* Header with auto-calculated scores */}
         <div className="bg-gradient-to-r from-green-500 to-green-600 p-4 text-white">
           <DialogHeader>
             <DialogTitle className="text-white flex items-center gap-2">
@@ -237,11 +256,19 @@ export default function MatchStatsDialog({ match, open, onOpenChange }: MatchSta
                   {match.homeTeam.nickname.charAt(0)}
                 </div>
               )}
-              <span className="font-bold text-lg">{match.homeScore}</span>
+              <span className="font-bold text-lg">{calculatedResult.homeScore}</span>
             </div>
-            <span className="text-sm opacity-80">vs</span>
+            <div className="flex flex-col items-center">
+              <span className="text-xs opacity-70">vs</span>
+              {hasAnyPlayerStats && (
+                <div className="flex items-center gap-1 mt-0.5">
+                  <Calculator className="h-3 w-3" />
+                  <span className="text-[9px] opacity-80">Auto R:{calculatedResult.homeHits}-{calculatedResult.awayHits} H</span>
+                </div>
+              )}
+            </div>
             <div className="flex items-center gap-2">
-              <span className="font-bold text-lg">{match.awayScore}</span>
+              <span className="font-bold text-lg">{calculatedResult.awayScore}</span>
               {match.awayTeam.logo ? (
                 <Image src={match.awayTeam.logo} alt={match.awayTeam.name} width={24} height={24} className="rounded-full" />
               ) : (
@@ -251,10 +278,15 @@ export default function MatchStatsDialog({ match, open, onOpenChange }: MatchSta
               )}
             </div>
           </div>
-          {hasExistingStats && (
+          {hasExistingStats && !hasChanges && (
             <div className="mt-2 flex items-center gap-1.5 text-xs">
               <CheckCircle2 className="h-3.5 w-3.5" />
               <span>Estadísticas ya registradas ({eventsData?.totalEvents} eventos)</span>
+            </div>
+          )}
+          {hasAnyPlayerStats && (
+            <div className="mt-1 text-[10px] opacity-80">
+              Carreras e Hits calculados de las estadísticas de los jugadores
             </div>
           )}
         </div>
@@ -275,7 +307,7 @@ export default function MatchStatsDialog({ match, open, onOpenChange }: MatchSta
           {/* Player list */}
           <div className="flex-1 overflow-hidden">
             <TabsContent value="home" className="m-0 h-full">
-              <ScrollArea className="h-[55vh]">
+              <ScrollArea className="h-[48vh]">
                 <div className="p-3 space-y-2">
                   {eventsLoading ? (
                     <LoadingSkeleton />
@@ -329,7 +361,7 @@ export default function MatchStatsDialog({ match, open, onOpenChange }: MatchSta
             </TabsContent>
 
             <TabsContent value="away" className="m-0 h-full">
-              <ScrollArea className="h-[55vh]">
+              <ScrollArea className="h-[48vh]">
                 <div className="p-3 space-y-2">
                   {eventsLoading ? (
                     <LoadingSkeleton />
@@ -386,6 +418,27 @@ export default function MatchStatsDialog({ match, open, onOpenChange }: MatchSta
 
         {/* Footer actions */}
         <div className="border-t bg-white p-3 space-y-2">
+          {/* Finalize toggle */}
+          <div className="flex items-center justify-between p-2.5 rounded-xl bg-gray-50 border">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-green-500" />
+              <div>
+                <p className="text-xs font-medium">Finalizar partido</p>
+                <p className="text-[9px] text-muted-foreground">El resultado se calcula de las estadísticas</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setFinalize(!finalize)}
+              className={`w-10 h-6 rounded-full transition-colors relative shrink-0 ${
+                finalize ? 'bg-green-500' : 'bg-gray-300'
+              }`}
+            >
+              <div className={`w-4 h-4 rounded-full bg-white absolute top-1 transition-transform ${
+                finalize ? 'translate-x-5' : 'translate-x-1'
+              }`} />
+            </button>
+          </div>
+
           {hasChanges && (
             <p className="text-xs text-amber-600 text-center">Hay cambios sin guardar</p>
           )}
@@ -411,7 +464,7 @@ export default function MatchStatsDialog({ match, open, onOpenChange }: MatchSta
               ) : (
                 <Save className="h-4 w-4 mr-1" />
               )}
-              {saving ? 'Guardando...' : 'Guardar Estadísticas'}
+              {saving ? 'Guardando...' : finalize ? 'Guardar y Finalizar' : 'Guardar Estadísticas'}
             </Button>
           </div>
         </div>

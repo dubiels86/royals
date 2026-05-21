@@ -49,8 +49,11 @@ export interface MatchData {
   awayScore: number
   homeHits: number
   awayHits: number
+  homeErrors: number
+  awayErrors: number
   innings: number
   stadium: string | null
+  round: number
   homeTeam: { id: string; name: string; nickname: string; color: string; logo: string | null }
   awayTeam: { id: string; name: string; nickname: string; color: string; logo: string | null }
 }
@@ -333,13 +336,14 @@ export interface SaveMatchEventsInput {
     value: number
     description?: string | null
   }[]
+  finalize?: boolean
 }
 
 export async function fetchMatchEvents(gameId: string): Promise<MatchEventsData> {
   return fetchJSON<MatchEventsData>(`/api/match-events?game_id=${gameId}`)
 }
 
-export async function saveMatchEvents(data: SaveMatchEventsInput): Promise<{ success: boolean; message: string; eventsCount: number }> {
+export async function saveMatchEvents(data: SaveMatchEventsInput): Promise<{ success: boolean; message: string; eventsCount: number; gameResult?: { homeScore: number; awayScore: number; homeHits: number; awayHits: number } }> {
   const res = await fetch('/api/match-events', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -357,6 +361,33 @@ export async function deleteMatchEvents(gameId: string): Promise<{ success: bool
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: 'Error al eliminar eventos' }))
     throw new Error(err.error || 'Error al eliminar eventos')
+  }
+  return res.json()
+}
+
+// ============================================
+// Game Management
+// ============================================
+
+export interface UpdateGameInput {
+  home_score?: number
+  away_score?: number
+  home_hits?: number
+  away_hits?: number
+  home_errors?: number
+  away_errors?: number
+  status?: string
+}
+
+export async function updateGame(id: string, data: UpdateGameInput): Promise<any> {
+  const res = await fetch(`/api/games/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Error al actualizar partido' }))
+    throw new Error(err.error || 'Error al actualizar partido')
   }
   return res.json()
 }

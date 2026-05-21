@@ -58,3 +58,38 @@ Stage Summary:
 - Stats are computed from real match_events data when available, synthetic fallback otherwise
 - Player deletion restriction now works with real match_events data
 - UI flow: Calendario tab → click "Estadísticas" on finished game → register stats per player → save
+
+---
+Task ID: 4
+Agent: Main Agent
+Task: Implement game result from player stats + edit game R/H/E
+
+Work Log:
+- Added `/api/games/[id]` PUT endpoint to update game results (score, hits, errors, status)
+- Updated `/api/match-events` POST to auto-calculate game scores from player stats:
+  - Home/Away runs = sum of "R" events per team
+  - Home/Away hits = sum of "H" events per team
+  - Game status auto-set to "finished" when events are saved with finalize=true
+- Added `home_errors` and `away_errors` fields to MatchData type and matches API response
+- Added `updateGame()` API helper in api.ts
+- Updated `calendario-tab.tsx`:
+  - Added E (errors) column to box score display
+  - Added edit button (pencil icon) on ALL match cards (scheduled, live, finished)
+  - Created EditGameDialog component: edit R, H, E per team + finalize toggle
+  - Stats button now available on ALL match cards
+- Updated `match-stats-dialog.tsx`:
+  - Auto-calculated scores shown in header (from player R and H events)
+  - "Finalizar partido" toggle at bottom
+  - When saving with finalize=true, game status changes to "finished"
+  - Real-time score preview as you register stats
+- All APIs tested and verified working
+- Clean lint, no compilation errors
+
+Stage Summary:
+- Game results auto-calculated from player statistics (R=runs, H=hits)
+- Manual game editing also available (edit R, H, E + finalize)
+- Users can finalize scheduled games from either the edit dialog or stats dialog
+- Box score now shows R, H, E columns
+- Two ways to manage game results:
+  1. Quick: Edit Game → enter R/H/E → finalize
+  2. Detailed: Register player stats → scores auto-calculated → finalize

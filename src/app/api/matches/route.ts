@@ -125,6 +125,8 @@ export async function GET(request: NextRequest) {
         awayScore: g.away_score || 0,
         homeHits: g.home_hits || 0,
         awayHits: g.away_hits || 0,
+        homeErrors: g.home_errors || 0,
+        awayErrors: g.away_errors || 0,
         innings: g.inning || 9,
         stadium: g.stadium || null,
         homeTeam: {

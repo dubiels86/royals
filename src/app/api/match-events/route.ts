@@ -125,10 +125,11 @@ export async function GET(request: NextRequest) {
 }
 
 // POST /api/match-events - Bulk save events for a game
+// Auto-calculates game scores from player stats
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { game_id, events } = body
+    const { game_id, events, finalize } = body
 
     if (!game_id) {
       return NextResponse.json({ error: 'game_id es requerido' }, { status: 400 })
@@ -138,10 +139,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'events array es requerido' }, { status: 400 })
     }
 
-    // Verify the game exists and is finished
+    // Verify the game exists
     const { data: game, error: gameError } = await supabase
       .from('games')
-      .select('id, status')
+      .select('id, status, home_team_id, away_team_id')
       .eq('id', game_id)
       .single()
 
@@ -158,6 +159,7 @@ export async function POST(request: NextRequest) {
     if (deleteError) throw deleteError
 
     // Then insert all new events
+    let insertedCount = 0
     if (events.length > 0) {
       const insertData = events.map((event: any) => ({
         game_id,
@@ -174,18 +176,84 @@ export async function POST(request: NextRequest) {
         .select()
 
       if (insertError) throw insertError
+      insertedCount = inserted.length
+    }
 
-      return NextResponse.json({
-        success: true,
-        message: `${inserted.length} eventos guardados para el partido`,
-        eventsCount: inserted.length,
-      })
+    // Auto-calculate game scores from player stats
+    // Get player -> team mapping
+    const playerIds = [...new Set(events.map((e: any) => e.player_id))]
+    let homeScore = 0
+    let awayScore = 0
+    let homeHits = 0
+    let awayHits = 0
+
+    if (playerIds.length > 0) {
+      const { data: playersData } = await supabase
+        .from('players')
+        .select('id, team_id')
+        .in('id', playerIds)
+
+      const playerTeamMap = new Map((playersData || []).map((p: any) => [p.id, p.team_id]))
+
+      // Calculate runs (R) and hits (H) per team
+      for (const event of events) {
+        const teamId = playerTeamMap.get(event.player_id)
+        if (!teamId) continue
+
+        // Runs: sum of "R" events
+        if (event.event_type === 'R') {
+          if (teamId === game.home_team_id) {
+            homeScore += event.value || 1
+          } else if (teamId === game.away_team_id) {
+            awayScore += event.value || 1
+          }
+        }
+
+        // Hits: sum of "H" events
+        if (event.event_type === 'H') {
+          if (teamId === game.home_team_id) {
+            homeHits += event.value || 1
+          } else if (teamId === game.away_team_id) {
+            awayHits += event.value || 1
+          }
+        }
+      }
+    }
+
+    // Update game with calculated scores
+    const gameUpdate: any = {
+      home_score: homeScore,
+      away_score: awayScore,
+      home_hits: homeHits,
+      away_hits: awayHits,
+      updated_at: new Date().toISOString(),
+    }
+
+    // If finalize flag is set, or if there are events and game is scheduled, mark as finished
+    if (finalize || (insertedCount > 0 && game.status === 'scheduled')) {
+      gameUpdate.status = 'finished'
+    }
+
+    const { error: updateError } = await supabase
+      .from('games')
+      .update(gameUpdate)
+      .eq('id', game_id)
+
+    if (updateError) {
+      console.error('Error updating game scores:', updateError)
+      // Don't fail the whole request, just log the error
     }
 
     return NextResponse.json({
       success: true,
-      message: 'Todos los eventos fueron eliminados para el partido',
-      eventsCount: 0,
+      message: `${insertedCount} eventos guardados. Resultado: ${homeScore}-${awayScore}, H: ${homeHits}-${awayHits}`,
+      eventsCount: insertedCount,
+      gameResult: {
+        homeScore,
+        awayScore,
+        homeHits,
+        awayHits,
+      },
     })
   } catch (error) {
     console.error('Error saving match events:', error)
