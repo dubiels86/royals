@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Calendar, Clock, Zap, FileText, Pencil, CheckCircle2, Loader2, Lock } from 'lucide-react'
+import { Calendar, Clock, Zap, FileText, Pencil, CheckCircle2, Loader2, Lock, Share2 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -20,6 +20,37 @@ import Image from 'next/image'
 import MatchStatsDialog from '@/components/match-stats-dialog'
 import { useToast } from '@/hooks/use-toast'
 import { useAuth } from '@/lib/auth-context'
+
+// Share calendar function
+function shareCalendar(round: number, matches: MatchData[]) {
+  const baseUrl = typeof window !== 'undefined' ? window.location.origin : ''
+  const title = `⚾ Jornada ${round} - Estrellas de la Capital`
+  
+  const matchLines = matches.map(m => {
+    const date = format(new Date(m.date), "d MMM HH:mm", { locale: es })
+    if (m.status === 'FINISHED' || m.status === 'LIVE') {
+      return `${m.homeTeam.nickname} ${m.homeScore} - ${m.awayScore} ${m.awayTeam.nickname} (${date})`
+    }
+    return `${m.homeTeam.nickname} vs ${m.awayTeam.nickname} (${date})`
+  }).join('\n')
+  
+  const text = `${title}\n\n${matchLines}\n\n${baseUrl}`
+
+  // Try native share API first
+  if (typeof navigator !== 'undefined' && navigator.share) {
+    navigator.share({
+      title,
+      text: matchLines,
+      url: baseUrl,
+    }).catch(() => {
+      // User cancelled or not supported, fallback to WhatsApp
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank')
+    })
+  } else {
+    // Fallback to WhatsApp
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank')
+  }
+}
 
 export default function CalendarioTab() {
   const { selectedRound, setSelectedRound } = useAppStore()
@@ -73,9 +104,18 @@ export default function CalendarioTab() {
           <Calendar className="h-4 w-4 text-green-500" />
           Jornada {activeRound}
         </h3>
-        <span className="text-xs text-muted-foreground">
-          {filteredMatches.filter(m => m.status === 'FINISHED').length}/{filteredMatches.length} jugados
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">
+            {filteredMatches.filter(m => m.status === 'FINISHED').length}/{filteredMatches.length} jugados
+          </span>
+          <button
+            onClick={() => shareCalendar(activeRound, filteredMatches)}
+            className="p-1.5 rounded-lg bg-green-50 hover:bg-green-100 text-green-600 transition-colors"
+            title="Compartir calendario"
+          >
+            <Share2 className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
 
       {/* Match Cards */}

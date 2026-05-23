@@ -2,14 +2,16 @@
 
 import { useAppStore, type TabId } from '@/lib/store'
 import { useAuth } from '@/lib/auth-context'
-import { Trophy, Calendar, Users, CircleUser, BarChart3, LogIn, LogOut, Shield } from 'lucide-react'
+import { Trophy, Calendar, Users, CircleUser, BarChart3, LogIn, LogOut, Shield, BookOpen } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
+import { useState } from 'react'
 import LigaTab from '@/components/tabs/liga-tab'
 import CalendarioTab from '@/components/tabs/calendario-tab'
 import EquiposTab from '@/components/tabs/equipos-tab'
 import JugadoresTab from '@/components/tabs/jugadores-tab'
 import EstadisticasTab from '@/components/tabs/estadisticas-tab'
 import Image from 'next/image'
+import UserManual from '@/components/user-manual'
 
 const TABS: { id: TabId; label: string; icon: typeof Trophy }[] = [
   { id: 'liga', label: 'Liga', icon: Trophy },
@@ -39,6 +41,7 @@ function TabContent({ tab }: { tab: TabId }) {
 export default function Home() {
   const { activeTab, setActiveTab } = useAppStore()
   const { isAdmin, isAuthenticated, userName, userImage, login, logout } = useAuth()
+  const [manualOpen, setManualOpen] = useState(false)
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
@@ -57,8 +60,15 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Auth button */}
+            {/* Manual + Auth buttons */}
             <div className="flex items-center gap-2">
+              <button
+                onClick={() => setManualOpen(true)}
+                className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                title="Manual de usuario"
+              >
+                <BookOpen className="h-4 w-4 text-gray-500" />
+              </button>
               {isAdmin && (
                 <div className="flex items-center gap-1 px-2 py-1 bg-green-50 rounded-full">
                   <Shield className="h-3 w-3 text-green-600" />
@@ -156,6 +166,9 @@ export default function Home() {
           </div>
         </nav>
       </div>
+
+      {/* User Manual Dialog */}
+      <UserManual open={manualOpen} onOpenChange={setManualOpen} />
     </div>
   )
 }

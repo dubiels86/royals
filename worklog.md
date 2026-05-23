@@ -143,3 +143,32 @@ Stage Summary:
 - Non-authenticated users see read-only data and "🔒 solo admin" indicators
 - Admin users see full edit/add/delete capabilities
 - Google OAuth credentials still need to be configured in .env (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET)
+
+---
+Task ID: 5
+Agent: main
+Task: Fix runtime errors (GoTrueClient, share-modal, /api/matches 500) and add user manual with pricing
+
+Work Log:
+- Fixed Supabase GoTrueClient multiple instances warning by implementing singleton pattern in supabaseBrowser using globalThis
+- Refactored supabase.ts to use env variables with fallbacks (NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, NEXT_PUBLIC_SUPABASE_ANON_KEY)
+- Fixed /api/matches route with column resilience: if home_errors/away_errors columns don't exist, falls back to query without them
+- Added shareCalendar function to calendario-tab.tsx with native Share API + WhatsApp fallback
+- Added Share2 icon button next to jornada header for sharing calendar
+- Created comprehensive UserManual component (src/components/user-manual.tsx) with:
+  - Pricing banner: $15 USD per team per month
+  - Expandable accordion sections for each app feature
+  - Sections: Overview, Liga, Calendario, Equipos, Jugadores, Estadísticas, Auth & Roles, Ajustes, Match Stats, Playoff Format, Pricing Details, Contact
+  - Animated open/close with Framer Motion
+  - ScrollArea for long content
+- Added BookOpen icon button in header to open the user manual dialog
+- Added useState import to page.tsx for manualOpen state
+- All code lint passes cleanly, pages load with 200 status
+
+Stage Summary:
+- GoTrueClient warning fixed with singleton pattern
+- /api/matches 500 errors fixed with column-existence fallback
+- Calendar share button added (WhatsApp + native Share API)
+- User manual dialog accessible from header book icon
+- Pricing prominently displayed: $15 USD per team per month
+- share-modal.js error is from a browser extension, not our code
