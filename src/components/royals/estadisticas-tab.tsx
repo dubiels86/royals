@@ -7,7 +7,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BarChart3, Flame, Target, Zap, Shield, TrendingUp } from 'lucide-react'
-import { motion } from 'framer-motion'
 import Image from 'next/image'
 
 export default function EstadisticasTab() {
@@ -40,12 +39,7 @@ export default function EstadisticasTab() {
   const hasPitcherStats = pitchers.length > 0
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-      className="space-y-4 pb-2"
-    >
+    <div className="space-y-4 pb-2 animate-in fade-in duration-300">
       {/* Team Stats Overview */}
       <div className="grid grid-cols-2 gap-2">
         <Card className="rounded-xl shadow-sm border-0">
@@ -98,7 +92,6 @@ export default function EstadisticasTab() {
             🏏 Líderes de Bateo
           </h3>
 
-          {/* Top AVG */}
           {topAVG.length > 0 && (
             <Card className="rounded-2xl shadow-sm border-0">
               <CardHeader className="pb-2 pt-4 px-4">
@@ -109,20 +102,12 @@ export default function EstadisticasTab() {
               </CardHeader>
               <CardContent className="px-4 pb-4 space-y-1.5">
                 {topAVG.slice(0, 5).map((player, index) => (
-                  <PlayerStatRow
-                    key={player.id}
-                    player={player}
-                    index={index}
-                    value={`${player.avg.toFixed(3).replace(/^0/, '')}`}
-                    subtext={`${player.hits}H ${player.homeRuns}HR ${player.rbi}RBI`}
-                    badgeColor={ROYALS_COLOR}
-                  />
+                  <PlayerStatRow key={player.id} player={player} index={index} value={`${player.avg.toFixed(3).replace(/^0/, '')}`} subtext={`${player.hits}H ${player.homeRuns}HR ${player.rbi}RBI`} badgeColor={ROYALS_COLOR} />
                 ))}
               </CardContent>
             </Card>
           )}
 
-          {/* Top HR */}
           {topHR.length > 0 && (
             <Card className="rounded-2xl shadow-sm border-0">
               <CardHeader className="pb-2 pt-4 px-4">
@@ -133,20 +118,12 @@ export default function EstadisticasTab() {
               </CardHeader>
               <CardContent className="px-4 pb-4 space-y-1.5">
                 {topHR.slice(0, 5).map((player, index) => (
-                  <PlayerStatRow
-                    key={player.id}
-                    player={player}
-                    index={index}
-                    value={`${player.homeRuns}`}
-                    subtext={`${player.rbi} RBI • ${player.avg.toFixed(3).replace(/^0/, '')} AVG`}
-                    badgeColor="orange"
-                  />
+                  <PlayerStatRow key={player.id} player={player} index={index} value={`${player.homeRuns}`} subtext={`${player.rbi} RBI • ${player.avg.toFixed(3).replace(/^0/, '')} AVG`} badgeColor="orange" />
                 ))}
               </CardContent>
             </Card>
           )}
 
-          {/* Top RBI */}
           {topRBI.length > 0 && (
             <Card className="rounded-2xl shadow-sm border-0">
               <CardHeader className="pb-2 pt-4 px-4">
@@ -157,20 +134,12 @@ export default function EstadisticasTab() {
               </CardHeader>
               <CardContent className="px-4 pb-4 space-y-1.5">
                 {topRBI.slice(0, 5).map((player, index) => (
-                  <PlayerStatRow
-                    key={player.id}
-                    player={player}
-                    index={index}
-                    value={`${player.rbi}`}
-                    subtext={`${player.homeRuns} HR • ${player.avg.toFixed(3).replace(/^0/, '')} AVG`}
-                    badgeColor="red"
-                  />
+                  <PlayerStatRow key={player.id} player={player} index={index} value={`${player.rbi}`} subtext={`${player.homeRuns} HR • ${player.avg.toFixed(3).replace(/^0/, '')} AVG`} badgeColor="red" />
                 ))}
               </CardContent>
             </Card>
           )}
 
-          {/* Top Hits */}
           {topH.length > 0 && (
             <Card className="rounded-2xl shadow-sm border-0">
               <CardHeader className="pb-2 pt-4 px-4">
@@ -181,20 +150,12 @@ export default function EstadisticasTab() {
               </CardHeader>
               <CardContent className="px-4 pb-4 space-y-1.5">
                 {topH.slice(0, 3).map((player, index) => (
-                  <PlayerStatRow
-                    key={player.id}
-                    player={player}
-                    index={index}
-                    value={`${player.hits}`}
-                    subtext={`${player.avg.toFixed(3).replace(/^0/, '')} AVG • ${player.doubles} 2B • ${player.triples} 3B`}
-                    badgeColor={ROYALS_COLOR}
-                  />
+                  <PlayerStatRow key={player.id} player={player} index={index} value={`${player.hits}`} subtext={`${player.avg.toFixed(3).replace(/^0/, '')} AVG • ${player.doubles} 2B • ${player.triples} 3B`} badgeColor={ROYALS_COLOR} />
                 ))}
               </CardContent>
             </Card>
           )}
 
-          {/* Top SB */}
           {topSB.length > 0 && (
             <Card className="rounded-2xl shadow-sm border-0">
               <CardHeader className="pb-2 pt-4 px-4">
@@ -205,14 +166,7 @@ export default function EstadisticasTab() {
               </CardHeader>
               <CardContent className="px-4 pb-4 space-y-1.5">
                 {topSB.slice(0, 5).map((player, index) => (
-                  <PlayerStatRow
-                    key={player.id}
-                    player={player}
-                    index={index}
-                    value={`${player.stolenBases}`}
-                    subtext={`${player.avg.toFixed(3).replace(/^0/, '')} AVG`}
-                    badgeColor="blue"
-                  />
+                  <PlayerStatRow key={player.id} player={player} index={index} value={`${player.stolenBases}`} subtext={`${player.avg.toFixed(3).replace(/^0/, '')} AVG`} badgeColor="blue" />
                 ))}
               </CardContent>
             </Card>
@@ -227,7 +181,6 @@ export default function EstadisticasTab() {
             ⚾ Líderes de Pitcheo
           </h3>
 
-          {/* Top ERA */}
           {topERA.length > 0 && (
             <Card className="rounded-2xl shadow-sm border-0">
               <CardHeader className="pb-2 pt-4 px-4">
@@ -238,20 +191,12 @@ export default function EstadisticasTab() {
               </CardHeader>
               <CardContent className="px-4 pb-4 space-y-1.5">
                 {topERA.slice(0, 5).map((player, index) => (
-                  <PlayerStatRow
-                    key={player.id}
-                    player={player}
-                    index={index}
-                    value={`${player.era.toFixed(2)}`}
-                    subtext={`${player.inningsPitched} IP • ${player.pitcherStrikeouts} K`}
-                    badgeColor="green"
-                  />
+                  <PlayerStatRow key={player.id} player={player} index={index} value={`${player.era.toFixed(2)}`} subtext={`${player.inningsPitched} IP • ${player.pitcherStrikeouts} K`} badgeColor="green" />
                 ))}
               </CardContent>
             </Card>
           )}
 
-          {/* Top K */}
           {topK.length > 0 && (
             <Card className="rounded-2xl shadow-sm border-0">
               <CardHeader className="pb-2 pt-4 px-4">
@@ -262,20 +207,12 @@ export default function EstadisticasTab() {
               </CardHeader>
               <CardContent className="px-4 pb-4 space-y-1.5">
                 {topK.slice(0, 5).map((player, index) => (
-                  <PlayerStatRow
-                    key={player.id}
-                    player={player}
-                    index={index}
-                    value={`${player.pitcherStrikeouts}`}
-                    subtext={`${player.era.toFixed(2)} ERA • ${player.inningsPitched} IP`}
-                    badgeColor="red"
-                  />
+                  <PlayerStatRow key={player.id} player={player} index={index} value={`${player.pitcherStrikeouts}`} subtext={`${player.era.toFixed(2)} ERA • ${player.inningsPitched} IP`} badgeColor="red" />
                 ))}
               </CardContent>
             </Card>
           )}
 
-          {/* Top SV */}
           {topSV.length > 0 && (
             <Card className="rounded-2xl shadow-sm border-0">
               <CardHeader className="pb-2 pt-4 px-4">
@@ -286,21 +223,14 @@ export default function EstadisticasTab() {
               </CardHeader>
               <CardContent className="px-4 pb-4 space-y-1.5">
                 {topSV.slice(0, 5).map((player, index) => (
-                  <PlayerStatRow
-                    key={player.id}
-                    player={player}
-                    index={index}
-                    value={`${player.saves}`}
-                    subtext={`${player.era.toFixed(2)} ERA`}
-                    badgeColor="purple"
-                  />
+                  <PlayerStatRow key={player.id} player={player} index={index} value={`${player.saves}`} subtext={`${player.era.toFixed(2)} ERA`} badgeColor="purple" />
                 ))}
               </CardContent>
             </Card>
           )}
         </>
       )}
-    </motion.div>
+    </div>
   )
 }
 
@@ -312,12 +242,7 @@ function PlayerStatRow({ player, index, value, subtext, badgeColor }: {
   badgeColor: string
 }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, x: -10 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ delay: index * 0.03 }}
-      className="flex items-center justify-between py-2 border-b last:border-0"
-    >
+    <div className="flex items-center justify-between py-2 border-b last:border-0">
       <div className="flex items-center gap-2.5">
         <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold ${
           index === 0 ? 'bg-yellow-400 text-yellow-900' :
@@ -346,7 +271,7 @@ function PlayerStatRow({ player, index, value, subtext, badgeColor }: {
       }}>
         {value}
       </Badge>
-    </motion.div>
+    </div>
   )
 }
 

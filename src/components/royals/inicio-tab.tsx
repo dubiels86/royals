@@ -6,7 +6,6 @@ import { ROYALS_TEAM_ID, ROYALS_COLOR, ROYALS_LOGO, ROYALS_LEAGUE_ID } from '@/l
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { motion } from 'framer-motion'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import Image from 'next/image'
@@ -32,8 +31,8 @@ export default function InicioTab() {
   if (!team) return <div className="p-4 text-center text-muted-foreground">Error al cargar datos del equipo</div>
 
   // Find Royals position in standings
-  const royalsStanding = league?.standings.find(s => s.id === ROYALS_TEAM_ID)
-  const royalsPosition = league?.standings.findIndex(s => s.id === ROYALS_TEAM_ID) ?? -1
+  const royalsStanding = league?.standings?.find((s: any) => s.id === ROYALS_TEAM_ID)
+  const royalsPosition = league?.standings?.findIndex((s: any) => s.id === ROYALS_TEAM_ID) ?? -1
 
   // Filter Royals games
   const royalsGames = (matches || []).filter(
@@ -46,27 +45,10 @@ export default function InicioTab() {
     .slice(0, 3)
 
   // Calculate win streak from recent results
-  const recentResults = team.recentResults.slice(0, 5)
-  let streak = ''
-  let streakCount = 0
-  for (const r of recentResults) {
-    const isHome = r.isHome
-    const royalsScore = isHome ? r.homeScore : r.awayScore
-    const oppScore = isHome ? r.awayScore : r.homeScore
-    const result = royalsScore > oppScore ? 'G' : royalsScore < oppScore ? 'P' : 'E'
-    if (!streak || streak[0] === result) {
-      streak = result + (streakCount > 0 ? streak.slice(1) : '')
-      streakCount++
-    } else break
-  }
+  const recentResults = (team.recentResults || []).slice(0, 5)
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-      className="space-y-4 pb-2"
-    >
+    <div className="space-y-4 pb-2 animate-in fade-in duration-300">
       {/* Hero Banner */}
       <div className="relative overflow-hidden rounded-2xl" style={{ backgroundColor: ROYALS_COLOR }}>
         <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent" />
@@ -102,7 +84,7 @@ export default function InicioTab() {
         <RecordCard label="JJ" value={team.stats.played} />
         <RecordCard label="G" value={team.stats.won} color="text-green-600" />
         <RecordCard label="P" value={team.stats.lost} color="text-red-500" />
-        <RecordCard label="PCT" value={team.stats.pct.toFixed(3).replace(/^0/, '')} color="" />
+        <RecordCard label="PCT" value={team.stats.pct.toFixed(3).replace(/^0/, '')} />
       </div>
 
       {/* Position in League */}
@@ -173,11 +155,11 @@ export default function InicioTab() {
                         <Image src={opponent.logo} alt={opponent.name} width={28} height={28} className="w-7 h-7 rounded-full object-cover" />
                       ) : (
                         <div className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold" style={{ backgroundColor: opponent.color }}>
-                          {opponent.nickname.charAt(0)}
+                          {(opponent.nickname || opponent.name || '?').charAt(0)}
                         </div>
                       )}
                       <div>
-                        <p className="text-sm font-medium">vs {opponent.nickname}</p>
+                        <p className="text-sm font-medium">vs {opponent.nickname || opponent.name}</p>
                         <p className="text-[10px] text-muted-foreground">
                           {isHome ? '🏠 Local' : '✈️ Visitante'} • {format(new Date(game.date), "d MMM, HH:mm", { locale: es })}
                         </p>
@@ -215,9 +197,9 @@ export default function InicioTab() {
                         {won ? 'G' : tied ? 'E' : 'P'}
                       </div>
                       <div>
-                        <p className="text-sm font-medium">vs {result.opponentNickname}</p>
+                        <p className="text-sm font-medium">vs {result.opponentNickname || result.opponent}</p>
                         <p className="text-[10px] text-muted-foreground">
-                          {result.isHome ? '🏠' : '✈️'} {format(new Date(result.date), "d MMM", { locale: es })}
+                          {result.isHome ? '🏠' : '✈️'} {result.date ? format(new Date(result.date), "d MMM", { locale: es }) : ''}
                         </p>
                       </div>
                     </div>
@@ -249,7 +231,7 @@ export default function InicioTab() {
           </div>
         </CardContent>
       </Card>
-    </motion.div>
+    </div>
   )
 }
 

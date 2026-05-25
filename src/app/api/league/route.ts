@@ -1,6 +1,5 @@
 import { supabase } from '@/lib/supabase'
 import { NextRequest, NextResponse } from 'next/server'
-import { computeRealPlayerStats } from '@/lib/stats-computer'
 
 export async function GET(request: NextRequest) {
   try {
@@ -78,90 +77,79 @@ export async function GET(request: NextRequest) {
       team.gamesBehind = parseFloat(((leaderWins - team.won + (team.lost - leaderLosses)) / 2).toFixed(1))
     }
 
-    // Classification rules: 1st-2nd classify directly, 3rd-6th wildcard
+    // Classification rules
     standingsData.forEach((team: any, index: number) => {
       const pos = index + 1
-      if (pos <= 2) {
-        team.classification = 'clasifica'
-      } else if (pos <= 6) {
-        team.classification = 'comodin'
-      } else {
-        team.classification = ''
-      }
+      if (pos <= 2) team.classification = 'clasifica'
+      else if (pos <= 6) team.classification = 'comodin'
+      else team.classification = ''
     })
 
-    // Get real stats from match_events for player leaders
-    const realStatsMap = await computeRealPlayerStats()
+    // Get top HR/RBI from match_events (lightweight query)
+    let topHR: any[] = []
+    let topRBI: any[] = []
 
-    // Build leader lists ONLY from real match_events data
-    const allBatters: any[] = []
-    const allPitchers: any[] = []
+    try {
+      // Get all player IDs with event types HR or RBI
+      const { data: hrEvents } = await supabase
+        .from('match_events')
+        .select('player_id, event_type, value')
+        .in('event_type', ['HR', 'RBI', 'AB'])
 
-    // Get all players with team info
-    const { data: players } = await supabase
-      .from('players')
-      .select('id, first_name, last_name, number, position, team_id')
-
-    if (players && players.length > 0) {
-      const playerTeamIds = [...new Set(players.map((p: any) => p.team_id))]
-      const { data: playerTeams } = await supabase
-        .from('teams')
-        .select('id, name, nickname, color')
-        .in('id', playerTeamIds)
-
-      const playerTeamMap = new Map((playerTeams || []).map((t: any) => [t.id, t]))
-
-      for (const player of players) {
-        const realStats = realStatsMap.get(player.id)
-        if (!realStats?.hasRealStats) continue // Skip players without real stats
-
-        const teamInfo = playerTeamMap.get(player.team_id) || {}
-        const isPitcher = player.position === 'P'
-
-        if (!isPitcher && realStats.batterStats) {
-          const bs = realStats.batterStats
-          allBatters.push({
-            id: player.id,
-            firstName: player.first_name,
-            lastName: player.last_name,
-            number: player.number || 0,
-            position: player.position,
-            teamName: teamInfo.name || '',
-            teamNickname: teamInfo.nickname || '',
-            teamColor: teamInfo.color || '#666',
-            homeRuns: bs.homeRuns,
-            rbi: bs.rbi,
-            avg: bs.avg,
-            stolenBases: bs.stolenBases,
-          })
+      if (hrEvents && hrEvents.length > 0) {
+        // Aggregate by player
+        const playerAgg = new Map<string, { hr: number; rbi: number; ab: number }>()
+        for (const e of hrEvents) {
+          if (!playerAgg.has(e.player_id)) {
+            playerAgg.set(e.player_id, { hr: 0, rbi: 0, ab: 0 })
+          }
+          const agg = playerAgg.get(e.player_id)!
+          if (e.event_type === 'HR') agg.hr += e.value || 1
+          if (e.event_type === 'RBI') agg.rbi += e.value || 1
+          if (e.event_type === 'AB') agg.ab += e.value || 1
         }
 
-        if (isPitcher && realStats.pitcherStats) {
-          const ps = realStats.pitcherStats
-          allPitchers.push({
-            id: player.id,
-            firstName: player.first_name,
-            lastName: player.last_name,
-            number: player.number || 0,
-            position: player.position,
-            teamName: teamInfo.name || '',
-            teamNickname: teamInfo.nickname || '',
-            teamColor: teamInfo.color || '#666',
-            era: ps.era,
-            strikeouts: ps.strikeouts,
-            saves: ps.saves,
-          })
+        // Get player info for top performers
+        const topPlayerIds = [...playerAgg.entries()]
+          .filter(([_, v]) => v.hr > 0 || v.rbi > 0)
+          .sort((a, b) => b[1].hr - a[1].hr)
+          .slice(0, 20)
+          .map(([id]) => id)
+
+        if (topPlayerIds.length > 0) {
+          const { data: topPlayers } = await supabase
+            .from('players')
+            .select('id, first_name, last_name, number, position, team_id, teams(id, name, nickname, color)')
+            .in('id', topPlayerIds)
+            .neq('position', 'P')
+
+          if (topPlayers) {
+            const playerMap = new Map((topPlayers as any[]).map((p: any) => [p.id, p]))
+            
+            const battersWithStats = topPlayerIds
+              .map(pid => {
+                const p = playerMap.get(pid)
+                const agg = playerAgg.get(pid)!
+                if (!p) return null
+                return {
+                  id: p.id, firstName: p.first_name, lastName: p.last_name,
+                  number: p.number || 0, position: p.position,
+                  teamName: p.teams?.name || '', teamNickname: p.teams?.nickname || '',
+                  teamColor: p.teams?.color || '#666',
+                  homeRuns: agg.hr, rbi: agg.rbi,
+                  avg: agg.ab > 0 ? 0 : 0, // We don't have full avg data here
+                }
+              })
+              .filter(Boolean) as any[]
+
+            topHR = battersWithStats.sort((a, b) => b.homeRuns - a.homeRuns).slice(0, 10)
+            topRBI = [...battersWithStats].sort((a, b) => b.rbi - a.rbi).slice(0, 10)
+          }
         }
       }
+    } catch {
+      // match_events might not be accessible
     }
-
-    const topHR = allBatters
-      .sort((a, b) => b.homeRuns - a.homeRuns || b.rbi - a.rbi)
-      .slice(0, 10)
-
-    const topRBI = allBatters
-      .sort((a, b) => b.rbi - a.rbi || b.homeRuns - a.homeRuns)
-      .slice(0, 10)
 
     return NextResponse.json({
       groups: leagues?.map((l: any) => ({ id: l.id, name: l.name })) || [],

@@ -7,10 +7,10 @@ import RosterTab from '@/components/royals/roster-tab'
 import EstadisticasTab from '@/components/royals/estadisticas-tab'
 import { ROYALS_COLOR, ROYALS_LOGO } from '@/lib/store'
 import Image from 'next/image'
-import { Home, Calendar, Users, BarChart3 } from 'lucide-react'
+import { Home as HomeIcon, Calendar, Users, BarChart3 } from 'lucide-react'
 
 const TABS = [
-  { id: 'inicio' as const, label: 'Inicio', icon: Home },
+  { id: 'inicio' as const, label: 'Inicio', icon: HomeIcon },
   { id: 'calendario' as const, label: 'Calendario', icon: Calendar },
   { id: 'roster' as const, label: 'Roster', icon: Users },
   { id: 'estadisticas' as const, label: 'Estadísticas', icon: BarChart3 },
