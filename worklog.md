@@ -1,25 +1,27 @@
+# Work Log - Royals del Cerro App
+
 ---
 Task ID: 1
-Agent: Main
-Task: Fix Royals del Cerro app - resolve visual rendering issues and complete pivot to read-only team website
+Agent: Main Agent
+Task: Complete redesign of Royals del Cerro app with premium dark theme and original design
 
 Work Log:
-- Diagnosed that the dev server was being OOM-killed during compilation (7.4GB memory usage with webpack)
-- Fixed Home import conflict in page.tsx (lucide icon vs component name)
-- Removed framer-motion from all 4 royals tab components to reduce memory footprint
-- Replaced framer-motion animations with CSS transition classes (animate-in fade-in)
-- Optimized /api/teams/[id] route to query match_events only for team's players instead of all players
-- Optimized /api/league route to use lightweight match_events query instead of computeRealPlayerStats
-- Removed `output: standalone` from next.config.ts
-- Changed dev script from `--webpack` to Turbopack (less memory usage)
-- Installed tailwindcss-animate to fix missing module warning
-- Set up PM2 process manager to keep the dev server alive (prevents OOM kills)
-- Verified all 3 API endpoints work correctly (team, league, matches)
-- Confirmed 25 players load for Royals del Cerro, 9 Royals games found, standings show Group B
+- Analyzed current app state (4 tab components, page.tsx, layout.tsx, globals.css)
+- Redesigned globals.css with complete dark theme color system, custom CSS classes for glassmorphism, gold accents, animations
+- Redesigned page.tsx with dramatic header (stadium light effect, gold shimmer, crown accent), premium bottom nav with gold active indicator
+- Updated layout.tsx to force dark mode (className="dark" on html element)
+- Delegated 4 tab component redesigns to frontend-styling-expert agents in parallel:
+  - inicio-tab.tsx: Hero banner with diagonal clip, floating orbs, glass cards, gold gradient text, run diff visual bar
+  - calendario-tab.tsx: Scoreboard-inspired match cards, glass round selector pills, W/L scoreboard display
+  - roster-tab.tsx: Baseball card inspired player design, gold-ringed photos, number badges, dark dialog
+  - estadisticas-tab.tsx: Premium stat visualization with glass-card-gold category cards, gradient rank badges
+- Fixed lint error (setState in useEffect) by removing unnecessary mounted state
+- Verified all pages render correctly (HTTP 200, clean HTML output)
+- Lint passes clean with no errors
 
 Stage Summary:
-- App is now running as "Royals del Cerro" read-only team website
-- Dev server managed by PM2 stays alive and stable at ~200MB memory
-- All 4 tabs (Inicio, Calendario, Roster, Estadísticas) render properly
-- Data flows correctly from Supabase through API routes to React components
-- framer-motion removed to prevent OOM; CSS transitions used instead
+- Complete visual transformation from generic light theme to premium dark + gold "Royals" identity
+- Key design tokens: #0a1628 background, #C9A84C gold accent, #1d3557 royals blue
+- Custom CSS: glass-card, glass-card-gold, text-gradient-gold, gold-glow, stadium-light, diamond-pattern, shimmer-gold, animate-float, stagger-children, custom-scrollbar
+- All 4 tabs fully functional with Supabase data
+- No breaking changes to data layer or API calls
