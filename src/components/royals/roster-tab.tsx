@@ -27,6 +27,45 @@ const POSITION_LABELS: Record<string, string> = {
   '1B': '1B', '2B': '2B', '3B': '3B', SS: 'SS',
   LF: 'LF', CF: 'CF', RF: 'RF',
   DH: 'Bateador DH',
+  DT: 'Director Técnico',
+}
+
+// Check if a multi-position string contains a specific position
+function hasPosition(posString: string, positions: string[]): boolean {
+  const playerPositions = posString.split(',').map(p => p.trim())
+  return playerPositions.some(p => positions.includes(p))
+}
+
+// Get the primary (first) position from a multi-position string
+function getPrimaryPosition(posString: string): string {
+  return posString.split(',')[0].trim()
+}
+
+// Check if player is primarily a pitcher
+function isPitcher(posString: string): boolean {
+  const positions = posString.split(',').map(p => p.trim())
+  return positions.includes('P')
+}
+
+// Get display label for multi-position
+function getPositionLabel(posString: string): string {
+  const positions = posString.split(',').map(p => p.trim())
+  return positions.map(p => POSITION_LABELS[p] || p).join(' / ')
+}
+
+// Categorize player into a primary group based on their positions
+function getPrimaryGroup(posString: string): string {
+  const positions = posString.split(',').map(p => p.trim())
+  // Priority: P > C > DH > IF > OF > DT
+  if (positions.includes('P')) return 'pitchers'
+  if (positions.includes('C') && !positions.some(p => ['1B','2B','3B','SS','LF','CF','RF','DH','P'].includes(p))) return 'catchers'
+  if (positions.includes('DH') && positions.length === 1) return 'dh'
+  if (positions.includes('C')) return 'catchers'
+  if (positions.some(p => ['1B','2B','3B','SS'].includes(p))) return 'infield'
+  if (positions.some(p => ['LF','CF','RF'].includes(p))) return 'outfield'
+  if (positions.includes('DH')) return 'dh'
+  if (positions.includes('DT')) return 'staff'
+  return 'other'
 }
 
 export default function RosterTab() {
@@ -49,12 +88,13 @@ export default function RosterTab() {
       )
     : players
 
-  // Group by position
-  const pitchers = filtered.filter(p => POSITION_GROUPS.pitchers.includes(p.position))
-  const catchers = filtered.filter(p => POSITION_GROUPS.catchers.includes(p.position))
-  const infielders = filtered.filter(p => POSITION_GROUPS.infield.includes(p.position))
-  const outfielders = filtered.filter(p => POSITION_GROUPS.outfield.includes(p.position))
-  const dh = filtered.filter(p => POSITION_GROUPS.dh.includes(p.position))
+  // Group by primary position using multi-position aware logic
+  const pitchers = filtered.filter(p => getPrimaryGroup(p.position) === 'pitchers')
+  const catchers = filtered.filter(p => getPrimaryGroup(p.position) === 'catchers')
+  const infielders = filtered.filter(p => getPrimaryGroup(p.position) === 'infield')
+  const outfielders = filtered.filter(p => getPrimaryGroup(p.position) === 'outfield')
+  const dh = filtered.filter(p => getPrimaryGroup(p.position) === 'dh')
+  const staff = filtered.filter(p => getPrimaryGroup(p.position) === 'staff')
 
   return (
     <motion.div
@@ -101,6 +141,9 @@ export default function RosterTab() {
       )}
       {dh.length > 0 && (
         <PositionGroup title="Bateador DH" icon="🏏" players={dh} onSelect={setSelectedPlayer} />
+      )}
+      {staff.length > 0 && (
+        <PositionGroup title="Staff" icon="📋" players={staff} onSelect={setSelectedPlayer} />
       )}
 
       {filtered.length === 0 && (
@@ -167,7 +210,7 @@ function PositionGroup({ title, icon, players, onSelect }: { title: string; icon
                     </p>
                   </div>
                   <div className="flex items-center gap-2 mt-0.5">
-                    <span className="text-[10px] text-muted-foreground">{POSITION_LABELS[player.position] || player.position}</span>
+                    <span className="text-[10px] text-muted-foreground">{getPositionLabel(player.position)}</span>
                     <span className="text-[10px] text-muted-foreground">
                       {player.batHand === 'L' ? '🧑‍🦱 Z' : player.batHand === 'S' ? '🔄 A' : '👉 D'} • {player.throwHand === 'L' ? '🤚 Z' : '👉 D'}
                     </span>
@@ -176,7 +219,7 @@ function PositionGroup({ title, icon, players, onSelect }: { title: string; icon
 
                 {/* Quick stats */}
                 <div className="text-right">
-                  {player.isPitcher ? (
+                  {isPitcher(player.position) ? (
                     player.hasStats ? (
                       <>
                         <p className="text-xs font-bold" style={{ color: ROYALS_COLOR }}>{player.era.toFixed(2)} ERA</p>
@@ -202,6 +245,8 @@ function PositionGroup({ title, icon, players, onSelect }: { title: string; icon
 }
 
 function PlayerDetail({ player }: { player: PlayerData }) {
+  const playerIsPitcher = isPitcher(player.position)
+  
   return (
     <div className="space-y-4">
       <DialogHeader>
@@ -219,7 +264,7 @@ function PlayerDetail({ player }: { player: PlayerData }) {
               {player.nickname && <span className="text-muted-foreground font-normal text-sm ml-1.5">&ldquo;{player.nickname}&rdquo;</span>}
             </p>
             <p className="text-xs text-muted-foreground">
-              #{player.number} • {POSITION_LABELS[player.position] || player.position}
+              #{player.number} • {getPositionLabel(player.position)}
               {player.batHand === 'L' ? ' • Batea Z' : player.batHand === 'S' ? ' • Batea A' : ' • Batea D'}
               {player.throwHand === 'L' ? ' • Lanza Z' : ' • Lanza D'}
             </p>
@@ -227,7 +272,7 @@ function PlayerDetail({ player }: { player: PlayerData }) {
         </DialogTitle>
       </DialogHeader>
 
-      {player.isPitcher ? (
+      {playerIsPitcher ? (
         <div className="grid grid-cols-3 gap-2">
           <StatBox label="ERA" value={player.era > 0 ? player.era.toFixed(2) : '-'} />
           <StatBox label="IP" value={player.inningsPitched > 0 ? String(player.inningsPitched) : '-'} />

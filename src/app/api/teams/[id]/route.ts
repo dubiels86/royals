@@ -62,7 +62,7 @@ export async function GET(
     const realStatsMap = await computeRealPlayerStats()
 
     const playersWithStats = (players || []).map((player: any) => {
-      const isPitcher = player.position === 'P'
+      const isPitcher = player.position.split(',').map((p: string) => p.trim()).includes('P')
       const realStats = realStatsMap.get(player.id)
 
       // Default empty stats

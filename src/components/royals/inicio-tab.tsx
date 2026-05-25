@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { fetchTeamDetail, fetchMatches, fetchLeague, type MatchData, type TeamDetail } from '@/lib/api'
-import { ROYALS_TEAM_ID, ROYALS_COLOR, ROYALS_LOGO } from '@/lib/store'
+import { ROYALS_TEAM_ID, ROYALS_COLOR, ROYALS_LOGO, ROYALS_LEAGUE_ID } from '@/lib/store'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -24,8 +24,8 @@ export default function InicioTab() {
   })
 
   const { data: league } = useQuery({
-    queryKey: ['league'],
-    queryFn: () => fetchLeague(),
+    queryKey: ['league', ROYALS_LEAGUE_ID],
+    queryFn: () => fetchLeague(ROYALS_LEAGUE_ID),
   })
 
   if (teamLoading) return <InicioSkeleton />

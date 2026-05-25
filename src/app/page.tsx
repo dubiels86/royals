@@ -1,12 +1,19 @@
 'use client'
 
 import { useState } from 'react'
+import InicioTab from '@/components/royals/inicio-tab'
+import CalendarioTab from '@/components/royals/calendario-tab'
+import RosterTab from '@/components/royals/roster-tab'
+import EstadisticasTab from '@/components/royals/estadisticas-tab'
+import { ROYALS_COLOR, ROYALS_LOGO } from '@/lib/store'
+import Image from 'next/image'
+import { Home, Calendar, Users, BarChart3 } from 'lucide-react'
 
 const TABS = [
-  { id: 'inicio', label: 'Inicio' },
-  { id: 'calendario', label: 'Calendario' },
-  { id: 'roster', label: 'Roster' },
-  { id: 'estadisticas', label: 'Estadísticas' },
+  { id: 'inicio' as const, label: 'Inicio', icon: Home },
+  { id: 'calendario' as const, label: 'Calendario', icon: Calendar },
+  { id: 'roster' as const, label: 'Roster', icon: Users },
+  { id: 'estadisticas' as const, label: 'Estadísticas', icon: BarChart3 },
 ] as const
 
 type TabId = typeof TABS[number]['id']
@@ -22,14 +29,20 @@ export default function Home() {
           <div className="flex items-center justify-between py-3 px-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full overflow-hidden ring-2 ring-white/30 bg-white flex items-center justify-center">
-                <span className="text-lg">👑</span>
+                <Image
+                  src={ROYALS_LOGO}
+                  alt="Royals del Cerro"
+                  width={36}
+                  height={36}
+                  className="w-9 h-9 rounded-full object-cover"
+                />
               </div>
               <div>
                 <h1 className="text-base font-bold text-white leading-tight tracking-wide">
                   ROYALS DEL CERRO
                 </h1>
                 <p className="text-[10px] text-blue-200 leading-none font-medium">
-                  Estrellas de la Capital • 2026
+                  Estrellas de la Capital &bull; 2026
                 </p>
               </div>
             </div>
@@ -39,32 +52,10 @@ export default function Home() {
 
         {/* Main Content */}
         <main className="flex-1 px-3 py-3 pb-20 overflow-y-auto">
-          <div className="space-y-4">
-            {activeTab === 'inicio' && (
-              <div className="text-center py-8">
-                <h2 className="text-2xl font-black" style={{ color: '#1d3557' }}>ROYALS DEL CERRO</h2>
-                <p className="text-sm text-muted-foreground mt-2">Cargando datos del equipo...</p>
-              </div>
-            )}
-            {activeTab === 'calendario' && (
-              <div className="text-center py-8">
-                <h2 className="text-lg font-bold" style={{ color: '#1d3557' }}>Calendario</h2>
-                <p className="text-sm text-muted-foreground mt-2">Cargando partidos...</p>
-              </div>
-            )}
-            {activeTab === 'roster' && (
-              <div className="text-center py-8">
-                <h2 className="text-lg font-bold" style={{ color: '#1d3557' }}>Roster</h2>
-                <p className="text-sm text-muted-foreground mt-2">Cargando jugadores...</p>
-              </div>
-            )}
-            {activeTab === 'estadisticas' && (
-              <div className="text-center py-8">
-                <h2 className="text-lg font-bold" style={{ color: '#1d3557' }}>Estadísticas</h2>
-                <p className="text-sm text-muted-foreground mt-2">Cargando estadísticas...</p>
-              </div>
-            )}
-          </div>
+          {activeTab === 'inicio' && <InicioTab />}
+          {activeTab === 'calendario' && <CalendarioTab />}
+          {activeTab === 'roster' && <RosterTab />}
+          {activeTab === 'estadisticas' && <EstadisticasTab />}
         </main>
 
         {/* Bottom Tab Bar */}
@@ -73,6 +64,7 @@ export default function Home() {
             <div className="flex items-center justify-around px-2 pt-2 pb-1.5">
               {TABS.map((tab) => {
                 const isActive = activeTab === tab.id
+                const Icon = tab.icon
                 return (
                   <button
                     key={tab.id}
@@ -80,7 +72,7 @@ export default function Home() {
                     className="flex flex-col items-center justify-center gap-0.5 py-1 px-4 min-w-[64px] transition-all"
                   >
                     <div className={`p-1.5 rounded-xl transition-all ${isActive ? 'bg-white/20' : ''}`}>
-                      <span className={`text-sm ${isActive ? 'opacity-100' : 'opacity-60'}`}>●</span>
+                      <Icon className={`h-4 w-4 transition-colors ${isActive ? 'text-white' : 'text-blue-300/70'}`} />
                     </div>
                     <span
                       className={`text-[10px] font-semibold transition-colors ${
