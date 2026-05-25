@@ -16,10 +16,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Liga de Béisbol 2025",
-  description: "Aplicación de gestión de la Liga de Béisbol 2025 - Estadísticas, calendario y más",
+  title: "Royals del Cerro - Estrellas de la Capital 2026",
+  description: "Página oficial del equipo Royals del Cerro - Calendario, roster, estadísticas y más",
   icons: {
-    icon: "https://z-cdn.chatglm.cn/z-ai/static/logo.svg",
+    icon: "https://ckxglwyvugjgzmfxyhxv.supabase.co/storage/v1/object/public/images/teams/aa4217e8-558a-43ce-9a90-d01c29ccc925/logo.jpg",
   },
 };
 

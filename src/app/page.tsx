@@ -1,36 +1,30 @@
 'use client'
 
-import { useAppStore, type TabId } from '@/lib/store'
-import { useAuth } from '@/lib/auth-context'
-import { Trophy, Calendar, Users, CircleUser, BarChart3, LogIn, LogOut, Shield, BookOpen } from 'lucide-react'
+import { useAppStore, type TabId, ROYALS_TEAM_ID, ROYALS_COLOR, ROYALS_LOGO } from '@/lib/store'
+import { Home, Calendar, Users, BarChart3 } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useState } from 'react'
-import LigaTab from '@/components/tabs/liga-tab'
-import CalendarioTab from '@/components/tabs/calendario-tab'
-import EquiposTab from '@/components/tabs/equipos-tab'
-import JugadoresTab from '@/components/tabs/jugadores-tab'
-import EstadisticasTab from '@/components/tabs/estadisticas-tab'
 import Image from 'next/image'
-import UserManual from '@/components/user-manual'
+import InicioTab from '@/components/royals/inicio-tab'
+import CalendarioTab from '@/components/royals/calendario-tab'
+import RosterTab from '@/components/royals/roster-tab'
+import EstadisticasTab from '@/components/royals/estadisticas-tab'
 
-const TABS: { id: TabId; label: string; icon: typeof Trophy }[] = [
-  { id: 'liga', label: 'Liga', icon: Trophy },
+const TABS: { id: TabId; label: string; icon: typeof Home }[] = [
+  { id: 'inicio', label: 'Inicio', icon: Home },
   { id: 'calendario', label: 'Calendario', icon: Calendar },
-  { id: 'equipos', label: 'Equipos', icon: Users },
-  { id: 'jugadores', label: 'Jugadores', icon: CircleUser },
+  { id: 'roster', label: 'Roster', icon: Users },
   { id: 'estadisticas', label: 'Estadísticas', icon: BarChart3 },
 ]
 
 function TabContent({ tab }: { tab: TabId }) {
   switch (tab) {
-    case 'liga':
-      return <LigaTab />
+    case 'inicio':
+      return <InicioTab />
     case 'calendario':
       return <CalendarioTab />
-    case 'equipos':
-      return <EquiposTab />
-    case 'jugadores':
-      return <JugadoresTab />
+    case 'roster':
+      return <RosterTab />
     case 'estadisticas':
       return <EstadisticasTab />
     default:
@@ -40,67 +34,36 @@ function TabContent({ tab }: { tab: TabId }) {
 
 export default function Home() {
   const { activeTab, setActiveTab } = useAppStore()
-  const { isAdmin, isAuthenticated, userName, userImage, login, logout } = useAuth()
-  const [manualOpen, setManualOpen] = useState(false)
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
-      {/* App Container - max-w-lg for phone-like feel on desktop */}
-      <div className="w-full max-w-lg mx-auto flex flex-col min-h-screen bg-gray-50 relative">
-        {/* Header */}
-        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-gray-100">
+    <div className="min-h-screen flex flex-col bg-slate-50">
+      <div className="w-full max-w-lg mx-auto flex flex-col min-h-screen relative">
+        {/* Header - Royals branded */}
+        <header className="sticky top-0 z-40 backdrop-blur-md border-b border-slate-200/60" style={{ backgroundColor: `${ROYALS_COLOR}f5` }}>
           <div className="flex items-center justify-between py-3 px-4">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-full bg-green-500 flex items-center justify-center">
-                <span className="text-sm">⚾</span>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full overflow-hidden ring-2 ring-white/30 bg-white flex items-center justify-center">
+                <Image
+                  src={ROYALS_LOGO}
+                  alt="Royals del Cerro"
+                  width={36}
+                  height={36}
+                  className="w-9 h-9 rounded-full object-cover"
+                />
               </div>
               <div>
-                <h1 className="text-base font-bold leading-tight">Estrellas de la Capital</h1>
-                <p className="text-[10px] text-muted-foreground leading-none">Temporada 2025-2026</p>
+                <h1 className="text-base font-bold text-white leading-tight tracking-wide">
+                  ROYALS DEL CERRO
+                </h1>
+                <p className="text-[10px] text-blue-200 leading-none font-medium">
+                  Estrellas de la Capital • 2026
+                </p>
               </div>
             </div>
 
-            {/* Manual + Auth buttons */}
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setManualOpen(true)}
-                className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
-                title="Manual de usuario"
-              >
-                <BookOpen className="h-4 w-4 text-gray-500" />
-              </button>
-              {isAdmin && (
-                <div className="flex items-center gap-1 px-2 py-1 bg-green-50 rounded-full">
-                  <Shield className="h-3 w-3 text-green-600" />
-                  <span className="text-[10px] font-medium text-green-700">Admin</span>
-                </div>
-              )}
-              {isAuthenticated ? (
-                <button
-                  onClick={() => logout()}
-                  className="flex items-center gap-1.5"
-                  title={`Cerrar sesión (${userName})`}
-                >
-                  {userImage ? (
-                    <div className="w-7 h-7 rounded-full overflow-hidden ring-2 ring-green-400">
-                      <Image src={userImage} alt={userName || 'Admin'} width={28} height={28} className="w-full h-full object-cover" />
-                    </div>
-                  ) : (
-                    <div className="w-7 h-7 rounded-full bg-green-500 flex items-center justify-center ring-2 ring-green-400">
-                      <span className="text-[10px] font-bold text-white">{userName?.charAt(0) || 'A'}</span>
-                    </div>
-                  )}
-                </button>
-              ) : (
-                <button
-                  onClick={() => login()}
-                  className="flex items-center gap-1 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-full transition-colors"
-                  title="Iniciar sesión como administrador"
-                >
-                  <LogIn className="h-3.5 w-3.5 text-gray-600" />
-                  <span className="text-[11px] font-medium text-gray-600">Admin</span>
-                </button>
-              )}
+            {/* Crown icon */}
+            <div className="flex items-center">
+              <span className="text-2xl">👑</span>
             </div>
           </div>
         </header>
@@ -120,10 +83,10 @@ export default function Home() {
           </AnimatePresence>
         </main>
 
-        {/* Bottom Tab Bar */}
-        <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 safe-area-bottom">
+        {/* Bottom Tab Bar - Royals branded */}
+        <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-slate-200/60 safe-area-bottom" style={{ backgroundColor: `${ROYALS_COLOR}f8` }}>
           <div className="max-w-lg mx-auto">
-            <div className="flex items-center justify-around px-2 pt-1.5 pb-1.5">
+            <div className="flex items-center justify-around px-2 pt-2 pb-1.5">
               {TABS.map((tab) => {
                 const isActive = activeTab === tab.id
                 const Icon = tab.icon
@@ -132,20 +95,20 @@ export default function Home() {
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className="flex flex-col items-center justify-center gap-0.5 py-1 px-3 min-w-[56px] transition-all"
+                    className="flex flex-col items-center justify-center gap-0.5 py-1 px-4 min-w-[64px] transition-all"
                   >
-                    <div className={`p-1 rounded-xl transition-all ${isActive ? 'bg-green-50' : ''}`}>
+                    <div className={`p-1.5 rounded-xl transition-all ${isActive ? 'bg-white/20' : ''}`}>
                       <Icon
                         className={`h-5 w-5 transition-colors ${
-                          isActive ? 'text-green-500' : 'text-gray-400'
+                          isActive ? 'text-white' : 'text-blue-300'
                         }`}
                         fill={isActive ? 'currentColor' : 'none'}
                         strokeWidth={isActive ? 2.5 : 2}
                       />
                     </div>
                     <span
-                      className={`text-[10px] font-medium transition-colors ${
-                        isActive ? 'text-green-600' : 'text-gray-400'
+                      className={`text-[10px] font-semibold transition-colors ${
+                        isActive ? 'text-white' : 'text-blue-300'
                       }`}
                     >
                       {tab.label}
@@ -153,7 +116,7 @@ export default function Home() {
                     {isActive && (
                       <motion.div
                         layoutId="activeTabIndicator"
-                        className="h-0.5 w-4 bg-green-500 rounded-full mt-0.5"
+                        className="h-0.5 w-5 bg-white rounded-full mt-0.5"
                         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
                       />
                     )}
@@ -161,14 +124,10 @@ export default function Home() {
                 )
               })}
             </div>
-            {/* Safe area spacer for iOS */}
             <div className="h-[env(safe-area-inset-bottom)]" />
           </div>
         </nav>
       </div>
-
-      {/* User Manual Dialog */}
-      <UserManual open={manualOpen} onOpenChange={setManualOpen} />
     </div>
   )
 }

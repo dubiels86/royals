@@ -172,3 +172,53 @@ Stage Summary:
 - User manual dialog accessible from header book icon
 - Pricing prominently displayed: $15 USD per team per month
 - share-modal.js error is from a browser extension, not our code
+
+---
+Task ID: 6
+Agent: main
+Task: Redesign frontend as Royals del Cerro team webpage using Supabase data
+
+Work Log:
+- Created new store.ts with team-specific tabs (inicio, calendario, roster, estadisticas) and Royals constants (ROYALS_TEAM_ID, ROYALS_COLOR, ROYALS_LOGO)
+- Completely rewrote page.tsx as Royals del Cerro branded team website with:
+  - Dark navy (#1d3557) header and bottom nav bar matching team colors
+  - Team logo and crown emoji branding
+  - 4-tab navigation: Inicio, Calendario, Roster, Estadísticas
+- Created src/components/royals/inicio-tab.tsx:
+  - Hero banner with team logo, name, and season info
+  - Record card grid (JJ, G, P, PCT)
+  - Position in league card with runs for/against/differential and classification badge
+  - Next games section (only Royals games, filtered from Supabase matches)
+  - Recent results with win/loss indicators
+  - Team summary stats
+- Created src/components/royals/calendario-tab.tsx:
+  - Only shows Royals games filtered from Supabase matches
+  - Round selector with team-colored active state
+  - Match cards from Royals perspective (vs Opponent format)
+  - Win/loss/tie indicators with Victoria/Derrota badges
+  - Share button for sharing calendar
+- Created src/components/royals/roster-tab.tsx:
+  - All Royals players from Supabase with photos
+  - Search functionality
+  - Grouped by position (Pitchers, Catchers, Infield, Outfield, DH)
+  - Player detail dialog with full stats
+  - Quick stats preview on player cards (AVG/ERA)
+- Created src/components/royals/estadisticas-tab.tsx:
+  - Team stats overview (AVG, ERA, HR, K)
+  - Batting leaders: AVG, HR, RBI, Hits, SB (only Royals players)
+  - Pitching leaders: ERA, K, SV (only Royals pitchers)
+  - Medal-style ranking with gold/silver/bronze indicators
+- Updated layout.tsx metadata to "Royals del Cerro - Estrellas de la Capital 2026"
+- Fixed broken API imports: requireAdmin -> requireSuperAdmin in users and migrate-users routes
+- Removed unused/broken API routes (supabase-discover, supabase-status, download, etc.)
+- Fixed supabase.ts to use env variables with fallbacks and singleton browser client
+- All code lint passes cleanly
+- Page compiles and returns 200 OK
+
+Stage Summary:
+- Frontend fully redesigned as Royals del Cerro team website
+- All data comes from same Supabase database (no changes to DB)
+- Only Royals-specific data is displayed (filtered by team ID)
+- Team branding applied (navy blue #1d3557, logo, crown icon)
+- Server has OOM issues due to many API routes and Turbopack memory usage
+- Page successfully compiles and serves at 200 OK

@@ -1,31 +1,24 @@
 import { create } from 'zustand'
 
-export type TabId = 'liga' | 'calendario' | 'equipos' | 'jugadores' | 'estadisticas'
+export type TabId = 'inicio' | 'calendario' | 'roster' | 'estadisticas'
 
 interface AppState {
   activeTab: TabId
-  selectedTeamId: string | null
-  selectedPlayerId: string | null
   selectedRound: number | null
-  selectedGroup: string | null // 'grupo-a' or 'grupo-b' league id
 
   setActiveTab: (tab: TabId) => void
-  setSelectedTeamId: (id: string | null) => void
-  setSelectedPlayerId: (id: string | null) => void
   setSelectedRound: (round: number | null) => void
-  setSelectedGroup: (groupId: string | null) => void
 }
 
 export const useAppStore = create<AppState>((set) => ({
-  activeTab: 'liga',
-  selectedTeamId: null,
-  selectedPlayerId: null,
+  activeTab: 'inicio',
   selectedRound: null,
-  selectedGroup: null,
 
   setActiveTab: (tab) => set({ activeTab: tab }),
-  setSelectedTeamId: (id) => set({ selectedTeamId: id }),
-  setSelectedPlayerId: (id) => set({ selectedPlayerId: id }),
   setSelectedRound: (round) => set({ selectedRound: round }),
-  setSelectedGroup: (groupId) => set({ selectedGroup: groupId }),
 }))
+
+// Royals del Cerro team ID from Supabase
+export const ROYALS_TEAM_ID = 'aa4217e8-558a-43ce-9a90-d01c29ccc925'
+export const ROYALS_COLOR = '#1d3557'
+export const ROYALS_LOGO = 'https://ckxglwyvugjgzmfxyhxv.supabase.co/storage/v1/object/public/images/teams/aa4217e8-558a-43ce-9a90-d01c29ccc925/logo.jpg'
