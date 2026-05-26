@@ -5,10 +5,11 @@ import { fetchMatches, type MatchData } from '@/lib/api'
 import { useAppStore, ROYALS_TEAM_ID, ROYALS_COLOR } from '@/lib/store'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Calendar, Clock, CheckCircle2, Share2, ChevronRight } from 'lucide-react'
+import { Calendar, Clock, CheckCircle2, Share2, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import Image from 'next/image'
+import { useState } from 'react'
 
 export default function CalendarioTab() {
   const { selectedRound, setSelectedRound } = useAppStore()
@@ -22,18 +23,21 @@ export default function CalendarioTab() {
   if (error) return <div className="p-4 text-center text-muted-foreground">Error al cargar calendario</div>
   if (!matches) return null
 
-  // Filter only Royals games
-  const royalsGames = matches.filter(
+  // ALL league games, not just Royals
+  const allGames = matches as MatchData[]
+
+  // Royals games only (for summary stats)
+  const royalsGames = allGames.filter(
     (m: MatchData) => m.homeTeam.id === ROYALS_TEAM_ID || m.awayTeam.id === ROYALS_TEAM_ID
   )
 
-  // Get unique rounds from Royals games
-  const rounds = [...new Set(royalsGames.map(m => m.round))].sort((a, b) => a - b)
+  // Get unique rounds
+  const rounds = [...new Set(allGames.map(m => m.round))].sort((a, b) => a - b)
   const activeRound = selectedRound || rounds[0]
 
-  const filteredGames = royalsGames.filter(m => m.round === activeRound)
+  const filteredGames = allGames.filter(m => m.round === activeRound)
 
-  // Count W/L for finished games
+  // Count W/L for finished Royals games
   const finished = royalsGames.filter(m => m.status === 'FINISHED')
   const wins = finished.filter(m => {
     const isHome = m.homeTeam.id === ROYALS_TEAM_ID
@@ -42,13 +46,22 @@ export default function CalendarioTab() {
   const losses = finished.length - wins
   const winPct = finished.length > 0 ? ((wins / finished.length) * 100).toFixed(0) : '—'
 
+  // Group games by date within the round
+  const gamesByDate = new Map<string, MatchData[]>()
+  for (const game of filteredGames) {
+    const dateStr = new Date(game.date).toISOString().split('T')[0]
+    const list = gamesByDate.get(dateStr) || []
+    list.push(game)
+    gamesByDate.set(dateStr, list)
+  }
+  const sortedDates = [...gamesByDate.keys()].sort()
+
   return (
     <div className="space-y-4 pb-2 animate-in fade-in duration-300">
       {/* Record Summary — Scoreboard Style */}
       <div className="glass-card rounded-2xl p-4 gold-glow">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            {/* W/L with scoreboard aesthetic */}
             <div className="flex items-center gap-1.5">
               <div className="flex flex-col items-center px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200">
                 <span className="text-[10px] font-medium text-emerald-600/70 uppercase tracking-wider">G</span>
@@ -59,7 +72,6 @@ export default function CalendarioTab() {
                 <span className="text-lg font-black text-red-500 leading-none mt-0.5">{losses}</span>
               </div>
             </div>
-            {/* Win percentage separator */}
             <div className="w-px h-8 bg-slate-200" />
             <div className="text-center">
               <span className="text-[10px] text-slate-400 uppercase tracking-wider">PCT</span>
@@ -70,7 +82,6 @@ export default function CalendarioTab() {
             <p className="text-xs text-slate-500">
               {finished.length} <span className="text-slate-400">juegos</span>
             </p>
-            {/* Mini win bar */}
             <div className="flex gap-0.5 mt-1.5 h-1 rounded-full overflow-hidden w-20 bg-slate-100">
               {finished.length > 0 ? (
                 <>
@@ -97,12 +108,14 @@ export default function CalendarioTab() {
           <div className="flex gap-2 px-1 pb-2">
             {rounds.map(round => {
               const isActive = round === activeRound
+              // Check if any game in this round is a Royals game
+              const hasRoyalsGame = allGames.some(m => m.round === round && (m.homeTeam.id === ROYALS_TEAM_ID || m.awayTeam.id === ROYALS_TEAM_ID))
               return (
                 <button
                   key={round}
                   onClick={() => setSelectedRound(round === selectedRound ? null : round)}
                   className={`
-                    relative inline-flex items-center px-4 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-all duration-300 shrink-0
+                    relative inline-flex items-center gap-1 px-4 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-all duration-300 shrink-0
                     ${isActive
                       ? 'bg-[#C41E3A] text-white shadow-md shadow-[#C41E3A]/20 scale-105'
                       : 'bg-white text-slate-500 border border-slate-200 hover:text-slate-700 hover:border-slate-300'
@@ -110,6 +123,9 @@ export default function CalendarioTab() {
                   `}
                 >
                   <span className="relative">J{round}</span>
+                  {hasRoyalsGame && !isActive && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#C41E3A]" />
+                  )}
                 </button>
               )
             })}
@@ -125,6 +141,7 @@ export default function CalendarioTab() {
           </div>
           <span className="text-slate-700">Jornada</span>
           <span className="text-gradient-gold">{activeRound}</span>
+          <span className="text-[10px] text-slate-400 font-normal">({filteredGames.length} partidos)</span>
         </h3>
         <button
           onClick={() => shareCalendar(activeRound, filteredGames)}
@@ -135,10 +152,14 @@ export default function CalendarioTab() {
         </button>
       </div>
 
-      {/* Match Cards */}
-      <div className="space-y-3 stagger-children">
-        {filteredGames.map((match) => (
-          <RoyalsMatchCard key={match.id} match={match} />
+      {/* Match Cards grouped by date */}
+      <div className="space-y-4 stagger-children">
+        {sortedDates.map(dateStr => (
+          <DateGroup
+            key={dateStr}
+            date={dateStr}
+            games={gamesByDate.get(dateStr) || []}
+          />
         ))}
       </div>
 
@@ -153,191 +174,185 @@ export default function CalendarioTab() {
 }
 
 /* ─────────────────────────────────────────────
-   MATCH CARD — Scoreboard-Inspired Design
+   DATE GROUP - Games on the same day
    ───────────────────────────────────────────── */
 
-function RoyalsMatchCard({ match }: { match: MatchData }) {
+function DateGroup({ date, games }: { date: string; games: MatchData[] }) {
+  const [expanded, setExpanded] = useState(true)
+
+  const dateLabel = format(new Date(date + 'T12:00:00'), "EEEE d 'de' MMMM", { locale: es })
+  const capitalizedLabel = dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)
+
+  // Find the Royals game in this date group (if any)
+  const royalsGame = games.find(m => m.homeTeam.id === ROYALS_TEAM_ID || m.awayTeam.id === ROYALS_TEAM_ID)
+
+  return (
+    <div className="space-y-2">
+      {/* Date header */}
+      <button
+        onClick={() => setExpanded(!expanded)}
+        className="w-full flex items-center justify-between px-1 py-1 group"
+      >
+        <div className="flex items-center gap-2">
+          {royalsGame ? (
+            <span className="w-2 h-2 rounded-full bg-[#C41E3A]" />
+          ) : (
+            <span className="w-2 h-2 rounded-full bg-slate-300" />
+          )}
+          <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+            {capitalizedLabel}
+          </span>
+          {royalsGame && (
+            <span className="text-[9px] font-bold text-[#C41E3A] bg-[#C41E3A]/8 px-1.5 py-0.5 rounded-full border border-[#C41E3A]/15">
+              ROYALS
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-1 text-slate-400">
+          <span className="text-[10px] font-medium">{games.length}</span>
+          {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+        </div>
+      </button>
+
+      {/* Games */}
+      {expanded && (
+        <div className="space-y-1.5">
+          {games.map((match) => (
+            <LeagueMatchCard key={match.id} match={match} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ─────────────────────────────────────────────
+   LEAGUE MATCH CARD — Compact full league view
+   ───────────────────────────────────────────── */
+
+function LeagueMatchCard({ match }: { match: MatchData }) {
+  const isRoyalsGame = match.homeTeam.id === ROYALS_TEAM_ID || match.awayTeam.id === ROYALS_TEAM_ID
   const isHome = match.homeTeam.id === ROYALS_TEAM_ID
-  const opponent = isHome ? match.awayTeam : match.homeTeam
-  const royalsScore = isHome ? match.homeScore : match.awayScore
-  const oppScore = isHome ? match.awayScore : match.homeScore
   const isFinished = match.status === 'FINISHED'
-  const isLive = match.status === 'LIVE' || match.status === 'IN_PROGRESS'
   const isScheduled = match.status === 'SCHEDULED'
-  const won = isFinished && royalsScore > oppScore
+  const isLive = match.status === 'LIVE' || match.status === 'IN_PROGRESS'
+
+  // Determine Royals result
+  let royalsResult = ''
+  if (isRoyalsGame && isFinished) {
+    const royalsScore = isHome ? match.homeScore : match.awayScore
+    const oppScore = isHome ? match.awayScore : match.homeScore
+    royalsResult = royalsScore > oppScore ? 'W' : 'L'
+  }
+
+  const gameTime = format(new Date(match.date), 'HH:mm', { locale: es })
 
   return (
     <div
       className={`
-        glass-card rounded-2xl overflow-hidden transition-all duration-300 animate-slide-in
-        border-l-2 border-l-[#C41E3A]
-        ${won ? 'gold-glow' : ''}
-        ${isLive ? 'border-l-emerald-400' : ''}
+        rounded-xl overflow-hidden transition-all duration-300
+        ${isRoyalsGame
+          ? 'bg-white border border-[#C41E3A]/20 shadow-sm'
+          : 'bg-white/60 border border-slate-100'
+        }
+        ${royalsResult === 'W' ? 'border-l-[3px] border-l-emerald-500' : ''}
+        ${royalsResult === 'L' ? 'border-l-[3px] border-l-red-400' : ''}
+        ${!isRoyalsGame && isFinished ? 'border-l-[3px] border-l-slate-300' : ''}
+        ${!isRoyalsGame && isScheduled ? 'border-l-[3px] border-l-slate-200' : ''}
       `}
     >
-      {/* Status Bar — Top Edge */}
-      <div className={`
-        flex items-center justify-between px-4 py-2
-        ${isLive
-          ? 'bg-emerald-50 border-b border-emerald-200'
-          : won
-            ? 'bg-emerald-50/50 border-b border-emerald-100'
-            : isFinished
-              ? 'bg-red-50/50 border-b border-red-100'
-              : 'bg-slate-50 border-b border-slate-100'
-        }
-      `}>
-        <div className="flex items-center gap-2">
-          {isLive ? (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-600 text-[10px] font-bold uppercase tracking-wider">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
-                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
+      <div className="px-3 py-2.5">
+        {/* Status + Time bar */}
+        <div className="flex items-center justify-between mb-1.5">
+          <div className="flex items-center gap-1.5">
+            {isLive ? (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-600 text-[9px] font-bold uppercase tracking-wider">
+                <span className="relative flex h-1.5 w-1.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
+                </span>
+                EN VIVO
               </span>
-              EN VIVO
-            </span>
-          ) : isFinished ? (
-            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${
-              won
-                ? 'bg-emerald-100 text-emerald-600'
-                : 'bg-red-100 text-red-600'
-            }`}>
-              <CheckCircle2 className="h-2.5 w-2.5" />
-              {won ? 'Victoria' : 'Derrota'}
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[10px] font-medium uppercase tracking-wider">
-              <Clock className="h-2.5 w-2.5" />
-              Programado
-            </span>
+            ) : isFinished ? (
+              <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
+                royalsResult === 'W' ? 'bg-emerald-100 text-emerald-600' :
+                royalsResult === 'L' ? 'bg-red-100 text-red-600' :
+                'bg-slate-100 text-slate-500'
+              }`}>
+                {royalsResult === 'W' ? '✓ Victoria' : royalsResult === 'L' ? '✗ Derrota' : 'Final'}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-50 text-slate-400 text-[9px] font-medium uppercase tracking-wider">
+                <Clock className="h-2 w-2" />
+                {gameTime}
+              </span>
+            )}
+            {isRoyalsGame && (
+              <span className="text-[8px] font-bold text-[#C41E3A] uppercase tracking-wider bg-[#C41E3A]/5 px-1.5 py-0.5 rounded">
+                {isHome ? 'LOCAL' : 'VISITANTE'}
+              </span>
+            )}
+          </div>
+          {isScheduled && (
+            <span className="text-[10px] text-slate-400 tabular-nums">{gameTime}</span>
           )}
-          <span className="text-[10px] text-slate-400 font-medium">
-            {isHome ? 'LOCAL' : 'VISITANTE'}
-          </span>
         </div>
-        <span className="text-[10px] text-slate-400 tabular-nums">
-          {format(new Date(match.date), "d MMM · HH:mm", { locale: es })}
-        </span>
-      </div>
 
-      {/* Main Content — Scoreboard Display */}
-      <div className="px-4 py-3">
-        {(isFinished || isLive) ? (
-          /* ── Scoreboard Score Layout ── */
-          <div className="flex items-center justify-between gap-3">
-            {/* Team Info — Left */}
-            <div className="flex items-center gap-3 min-w-0 flex-1">
-              <div className="relative shrink-0">
-                {opponent.logo ? (
-                  <Image
-                    src={opponent.logo}
-                    alt={opponent.name}
-                    width={36}
-                    height={36}
-                    className="w-9 h-9 rounded-full object-cover ring-1 ring-slate-200"
-                  />
-                ) : (
-                  <div
-                    className="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold ring-1 ring-slate-200"
-                    style={{ backgroundColor: opponent.color || '#333' }}
-                  >
-                    {(opponent.nickname || opponent.name || '?').charAt(0)}
-                  </div>
-                )}
-                {isHome && (
-                  <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#C41E3A] border border-white flex items-center justify-center">
-                    <span className="text-[6px] text-white">⌂</span>
-                  </span>
-                )}
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-slate-800 truncate">
-                  vs {opponent.nickname || opponent.name}
-                </p>
-                <p className="text-[10px] text-slate-400 truncate">{opponent.name}</p>
-              </div>
-            </div>
+        {/* Teams + Score */}
+        <div className="flex items-center justify-between gap-2">
+          {/* Home Team */}
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <TeamLogo team={match.homeTeam} isRoyals={match.homeTeam.id === ROYALS_TEAM_ID} />
+            <span className={`text-xs font-semibold truncate ${
+              match.homeTeam.id === ROYALS_TEAM_ID ? 'text-[#C41E3A]' : 'text-slate-700'
+            }`}>
+              {match.homeTeam.nickname || match.homeTeam.name}
+            </span>
+          </div>
 
-            {/* Score Display — Right (Scoreboard Style) */}
+          {/* Score / VS */}
+          {(isFinished || isLive) ? (
             <div className="flex items-center gap-1.5 shrink-0">
-              {/* Royals Score */}
-              <div className={`
-                flex flex-col items-center justify-center w-11 h-11 rounded-lg
-                ${won
-                  ? 'bg-emerald-50 border border-emerald-200'
-                  : isLive
-                    ? 'bg-emerald-50 border border-emerald-100'
-                    : 'bg-red-50 border border-red-200'
-                }
-              `}>
-                <span className={`
-                  text-xl font-black leading-none tabular-nums
-                  ${won ? 'text-emerald-600' : isLive ? 'text-emerald-600' : 'text-red-600'}
-                `}>
-                  {royalsScore}
-                </span>
-              </div>
-              {/* Divider */}
-              <span className="text-slate-300 text-xs font-light">–</span>
-              {/* Opponent Score */}
-              <div className="flex flex-col items-center justify-center w-11 h-11 rounded-lg bg-slate-50 border border-slate-200">
-                <span className="text-xl font-black leading-none tabular-nums text-slate-500">
-                  {oppScore}
-                </span>
-              </div>
+              <span className={`text-sm font-black tabular-nums ${
+                isRoyalsGame && isHome && royalsResult === 'W' ? 'text-emerald-600' :
+                isRoyalsGame && isHome && royalsResult === 'L' ? 'text-red-500' :
+                'text-slate-700'
+              }`}>
+                {match.homeScore}
+              </span>
+              <span className="text-[10px] text-slate-300">-</span>
+              <span className={`text-sm font-black tabular-nums ${
+                isRoyalsGame && !isHome && royalsResult === 'W' ? 'text-emerald-600' :
+                isRoyalsGame && !isHome && royalsResult === 'L' ? 'text-red-500' :
+                'text-slate-700'
+              }`}>
+                {match.awayScore}
+              </span>
             </div>
-          </div>
-        ) : (
-          /* ── Scheduled Game Layout ── */
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0 flex-1">
-              <div className="relative shrink-0">
-                {opponent.logo ? (
-                  <Image
-                    src={opponent.logo}
-                    alt={opponent.name}
-                    width={36}
-                    height={36}
-                    className="w-9 h-9 rounded-full object-cover ring-1 ring-slate-200 opacity-80"
-                  />
-                ) : (
-                  <div
-                    className="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold ring-1 ring-slate-200 opacity-80"
-                    style={{ backgroundColor: opponent.color || '#333' }}
-                  >
-                    {(opponent.nickname || opponent.name || '?').charAt(0)}
-                  </div>
-                )}
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-slate-700 truncate">
-                  vs {opponent.nickname || opponent.name}
-                </p>
-                <p className="text-[10px] text-slate-400 truncate">{opponent.name}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-1 text-[#C41E3A]/50 shrink-0">
-              <ChevronRight className="h-4 w-4" />
-            </div>
-          </div>
-        )}
+          ) : (
+            <span className="text-[10px] font-bold text-slate-300 shrink-0 px-2">VS</span>
+          )}
 
-        {/* Hits / Errors — Bottom Detail Line */}
-        {(isFinished || isLive) && (match.homeHits > 0 || match.awayHits > 0) && (
-          <div className="flex items-center gap-3 mt-2.5 pt-2.5 border-t border-slate-100">
-            <div className="flex items-center gap-4 text-[10px] text-slate-400 font-mono">
-              <span>
-                <span className="text-slate-500">H</span>{' '}
-                {isHome ? match.homeHits : match.awayHits}-{isHome ? match.awayHits : match.homeHits}
-              </span>
-              <span>
-                <span className="text-slate-500">E</span>{' '}
-                {isHome ? (match.homeErrors || 0) : (match.awayErrors || 0)}-{isHome ? (match.awayErrors || 0) : (match.homeErrors || 0)}
-              </span>
-            </div>
-            {won && (
-              <span className="ml-auto text-[9px] font-bold uppercase tracking-widest text-[#C41E3A]/40">
-                W
+          {/* Away Team */}
+          <div className="flex items-center gap-2 min-w-0 flex-1 justify-end">
+            <span className={`text-xs font-semibold truncate text-right ${
+              match.awayTeam.id === ROYALS_TEAM_ID ? 'text-[#C41E3A]' : 'text-slate-700'
+            }`}>
+              {match.awayTeam.nickname || match.awayTeam.name}
+            </span>
+            <TeamLogo team={match.awayTeam} isRoyals={match.awayTeam.id === ROYALS_TEAM_ID} />
+          </div>
+        </div>
+
+        {/* Hits line for finished games */}
+        {isFinished && (match.homeHits > 0 || match.awayHits > 0) && (
+          <div className="flex items-center justify-center gap-3 mt-1.5 pt-1.5 border-t border-slate-50">
+            <span className="text-[9px] text-slate-400 font-mono">
+              H: {match.homeHits}-{match.awayHits}
+            </span>
+            {(match.homeErrors > 0 || match.awayErrors > 0) && (
+              <span className="text-[9px] text-slate-400 font-mono">
+                E: {match.homeErrors}-{match.awayErrors}
               </span>
             )}
           </div>
@@ -348,23 +363,48 @@ function RoyalsMatchCard({ match }: { match: MatchData }) {
 }
 
 /* ─────────────────────────────────────────────
+   TEAM LOGO - Small team logo component
+   ───────────────────────────────────────────── */
+
+function TeamLogo({ team, isRoyals }: { team: { id: string; name: string; nickname: string; color: string; logo: string | null }; isRoyals: boolean }) {
+  return (
+    <div className="relative shrink-0">
+      {team.logo ? (
+        <Image
+          src={team.logo}
+          alt={team.name}
+          width={24}
+          height={24}
+          className={`w-6 h-6 rounded-full object-cover ${isRoyals ? 'ring-1 ring-[#C41E3A]/30' : 'ring-1 ring-slate-200'}`}
+        />
+      ) : (
+        <div
+          className={`w-6 h-6 rounded-full flex items-center justify-center text-white text-[9px] font-bold ${isRoyals ? 'ring-1 ring-[#C41E3A]/30' : 'ring-1 ring-slate-200'}`}
+          style={{ backgroundColor: team.color || '#666' }}
+        >
+          {(team.nickname || team.name || '?').charAt(0)}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ─────────────────────────────────────────────
    SHARE CALENDAR
    ───────────────────────────────────────────── */
 
 function shareCalendar(round: number, matches: MatchData[]) {
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : ''
-  const title = `⚾ Jornada ${round} - Royals del Cerro`
+  const title = `⚾ Jornada ${round} - Liga Estrellas de la Capital`
 
   const matchLines = matches.map(m => {
-    const isHome = m.homeTeam.id === ROYALS_TEAM_ID
-    const opp = isHome ? m.awayTeam.nickname || m.awayTeam.name : m.homeTeam.nickname || m.homeTeam.name
+    const home = m.homeTeam.nickname || m.homeTeam.name
+    const away = m.awayTeam.nickname || m.awayTeam.name
     const date = format(new Date(m.date), "d MMM HH:mm", { locale: es })
     if (m.status === 'FINISHED' || m.status === 'LIVE') {
-      const rScore = isHome ? m.homeScore : m.awayScore
-      const oScore = isHome ? m.awayScore : m.homeScore
-      return `Royals ${rScore} - ${oScore} ${opp} (${date})`
+      return `${home} ${m.homeScore} - ${m.awayScore} ${away} (${date})`
     }
-    return `Royals vs ${opp} (${date})`
+    return `${home} vs ${away} (${date})`
   }).join('\n')
 
   const text = `${title}\n\n${matchLines}\n\n${baseUrl}`
@@ -409,28 +449,21 @@ function CalendarioSkeleton() {
       </div>
 
       {/* Match card skeletons */}
-      {Array.from({ length: 3 }).map((_, i) => (
-        <div key={i} className="glass-card rounded-2xl overflow-hidden border-l-2 border-l-[#C41E3A]/30">
-          <div className="px-4 py-2 bg-slate-50 border-b border-slate-100">
-            <div className="flex items-center justify-between">
-              <Skeleton className="h-4 w-20 rounded bg-slate-200" />
-              <Skeleton className="h-3 w-24 rounded bg-slate-200" />
-            </div>
+      {Array.from({ length: 5 }).map((_, i) => (
+        <div key={i} className="bg-white/60 rounded-xl border border-slate-100 px-3 py-2.5">
+          <div className="flex items-center justify-between mb-1.5">
+            <Skeleton className="h-3 w-16 rounded bg-slate-200" />
+            <Skeleton className="h-3 w-10 rounded bg-slate-200" />
           </div>
-          <div className="px-4 py-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Skeleton className="h-9 w-9 rounded-full bg-slate-200" />
-                <div className="space-y-1.5">
-                  <Skeleton className="h-4 w-24 rounded bg-slate-200" />
-                  <Skeleton className="h-2.5 w-16 rounded bg-slate-200" />
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Skeleton className="h-11 w-11 rounded-lg bg-slate-200" />
-                <Skeleton className="h-3 w-2 rounded bg-slate-200" />
-                <Skeleton className="h-11 w-11 rounded-lg bg-slate-200" />
-              </div>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-6 w-6 rounded-full bg-slate-200" />
+              <Skeleton className="h-3.5 w-16 rounded bg-slate-200" />
+            </div>
+            <Skeleton className="h-4 w-10 rounded bg-slate-200" />
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-3.5 w-16 rounded bg-slate-200" />
+              <Skeleton className="h-6 w-6 rounded-full bg-slate-200" />
             </div>
           </div>
         </div>
