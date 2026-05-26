@@ -48,6 +48,17 @@ export async function GET(
     const teamERA = parseFloat(ts.era) || 0
     const teamK = ts.strikeouts || 0
     const teamSV = ts.saves || 0
+    const teamOBP = parseFloat(ts.on_base_percentage) || 0
+    const teamSLG = parseFloat(ts.slugging_percentage) || 0
+    const teamOPS = teamOBP + teamSLG
+    const teamWHIP = parseFloat(ts.whip) || 0
+    const teamBB = ts.walks || 0
+    const teamSB = ts.stolen_bases || 0
+    const teamFPCT = parseFloat(ts.fielding_percentage) || 0
+    const teamErrors = ts.errors || 0
+    const teamAssists = ts.assists || 0
+    const teamDP = ts.double_plays || 0
+    const teamCG = ts.complete_games || 0
 
     // Get players
     const { data: players } = await supabase
@@ -215,6 +226,10 @@ export async function GET(
         runDiff: runsFor - runsAgainst, battingAvg: teamBattingAvg,
         homeRuns: teamHR, rbi: teamRBI, era: teamERA,
         strikeouts: teamK, saves: teamSV,
+        obp: teamOBP, slg: teamSLG, ops: teamOPS,
+        whip: teamWHIP, walks: teamBB, stolenBases: teamSB,
+        fieldingPct: teamFPCT, errors: teamErrors, assists: teamAssists,
+        doublePlays: teamDP, completeGames: teamCG,
       },
     })
   } catch (error) {

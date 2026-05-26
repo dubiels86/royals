@@ -109,6 +109,17 @@ export interface TeamDetail {
     era: number
     strikeouts: number
     saves: number
+    obp: number
+    slg: number
+    ops: number
+    whip: number
+    walks: number
+    stolenBases: number
+    fieldingPct: number
+    errors: number
+    assists: number
+    doublePlays: number
+    completeGames: number
   }
 }
 

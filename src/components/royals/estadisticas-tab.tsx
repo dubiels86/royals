@@ -2,11 +2,30 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { fetchTeamDetail, type PlayerData } from '@/lib/api'
-import { ROYALS_TEAM_ID, ROYALS_COLOR } from '@/lib/store'
-import { Badge } from '@/components/ui/badge'
+import { ROYALS_TEAM_ID } from '@/lib/store'
 import { Skeleton } from '@/components/ui/skeleton'
-import { BarChart3, Flame, Target, Zap, Shield, TrendingUp } from 'lucide-react'
+import {
+  BarChart3, Flame, Target, Zap, Shield, TrendingUp,
+  Swords, Eye, Sparkles, ChevronDown, ChevronUp,
+  CircleDot, Award, Activity, Users, Circle
+} from 'lucide-react'
+import { useState } from 'react'
 import Image from 'next/image'
+
+// Check if player is primarily a pitcher
+function isPitcher(posString: string): boolean {
+  return posString.split(',').map(p => p.trim()).includes('P')
+}
+
+// Get display label for position
+function getPositionLabel(posString: string): string {
+  const POSITION_LABELS: Record<string, string> = {
+    P: 'Lanzador', C: 'Receptor',
+    '1B': '1B', '2B': '2B', '3B': '3B', SS: 'SS',
+    LF: 'LF', CF: 'CF', RF: 'RF', DH: 'Bateador DH', DT: 'Director Técnico',
+  }
+  return posString.split(',').map(p => p.trim()).map(p => POSITION_LABELS[p] || p).join(' / ')
+}
 
 export default function EstadisticasTab() {
   const { data: team, isLoading, error } = useQuery({
@@ -21,6 +40,7 @@ export default function EstadisticasTab() {
   const players = team.players as PlayerData[]
   const batters = players.filter(p => !p.isPitcher && p.hasStats)
   const pitchers = players.filter(p => p.isPitcher && p.hasStats)
+  const s = team.stats
 
   // Sort batters
   const topAVG = [...batters].sort((a, b) => b.avg - a.avg).filter(p => p.atBats > 0)
@@ -39,57 +59,220 @@ export default function EstadisticasTab() {
 
   return (
     <div className="space-y-5 pb-4 animate-slide-in">
-      {/* Team Stats Overview — 2×2 glass grid */}
-      <div className="grid grid-cols-2 gap-3 stagger-children">
-        <div className="glass-card rounded-2xl p-4 text-center relative overflow-hidden group bg-white shadow-sm shadow-[#C41E3A]/10">
-          <TrendingUp className="h-5 w-5 mx-auto mb-2 text-[#C41E3A] relative z-10" />
-          <p className="text-2xl font-extrabold relative z-10 tracking-tight bg-gradient-to-r from-[#C41E3A] to-[#FF6B7A] bg-clip-text text-transparent">
-            {team.stats.battingAvg > 0 ? team.stats.battingAvg.toFixed(3).replace(/^0/, '') : '—'}
-          </p>
-          <p className="text-[11px] text-slate-400 mt-1 uppercase tracking-widest relative z-10">AVG Equipo</p>
-        </div>
 
-        <div className="glass-card rounded-2xl p-4 text-center relative overflow-hidden group bg-white shadow-sm shadow-[#C41E3A]/10">
-          <Shield className="h-5 w-5 mx-auto mb-2 text-[#C41E3A] relative z-10" />
-          <p className="text-2xl font-extrabold relative z-10 tracking-tight bg-gradient-to-r from-[#C41E3A] to-[#FF6B7A] bg-clip-text text-transparent">
-            {team.stats.era > 0 ? team.stats.era.toFixed(2) : '—'}
-          </p>
-          <p className="text-[11px] text-slate-400 mt-1 uppercase tracking-widest relative z-10">ERA Equipo</p>
+      {/* ════════════════════════════════════════════
+          HEADER - Estadísticas de Por Vida
+          ════════════════════════════════════════════ */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <div className="relative">
+            <div className="w-8 h-8 rounded-lg bg-[#C41E3A]/10 flex items-center justify-center">
+              <BarChart3 className="h-4 w-4 text-[#C41E3A]" />
+            </div>
+          </div>
+          <div>
+            <h3 className="text-lg font-bold text-gradient-gold tracking-tight">Estadísticas</h3>
+            <p className="text-[10px] text-slate-400 -mt-0.5 font-medium tracking-wider uppercase">De por vida · Temporada 2026</p>
+          </div>
         </div>
-
-        <div className="glass-card rounded-2xl p-4 text-center relative overflow-hidden group bg-white shadow-sm shadow-[#C41E3A]/10">
-          <Flame className="h-5 w-5 mx-auto mb-2 text-[#C41E3A] relative z-10" />
-          <p className="text-2xl font-extrabold relative z-10 tracking-tight bg-gradient-to-r from-[#C41E3A] to-[#FF6B7A] bg-clip-text text-transparent">
-            {team.stats.homeRuns}
-          </p>
-          <p className="text-[11px] text-slate-400 mt-1 uppercase tracking-widest relative z-10">Jonrones</p>
-        </div>
-
-        <div className="glass-card rounded-2xl p-4 text-center relative overflow-hidden group bg-white shadow-sm shadow-[#C41E3A]/10">
-          <Target className="h-5 w-5 mx-auto mb-2 text-[#C41E3A] relative z-10" />
-          <p className="text-2xl font-extrabold relative z-10 tracking-tight bg-gradient-to-r from-[#C41E3A] to-[#FF6B7A] bg-clip-text text-transparent">
-            {team.stats.strikeouts}
-          </p>
-          <p className="text-[11px] text-slate-400 mt-1 uppercase tracking-widest relative z-10">Ponches</p>
+        <div className="glass-card-gold rounded-full px-3 py-1 flex items-center gap-1.5">
+          <Activity className="h-3 w-3 text-[#C41E3A]" />
+          <span className="text-xs font-bold text-[#C41E3A]">{s.played} JJ</span>
         </div>
       </div>
 
-      {/* No Stats Message */}
-      {!hasBatterStats && !hasPitcherStats && (
-        <div className="glass-card rounded-2xl p-8 text-center relative overflow-hidden bg-white shadow-sm shadow-[#C41E3A]/10">
-          <div className="relative z-10">
-            <div className="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center" style={{ background: 'rgba(196,30,58,0.08)', border: '1px solid rgba(196,30,58,0.15)' }}>
-              <BarChart3 className="h-8 w-8 text-[#C41E3A]" />
+      {/* ════════════════════════════════════════════
+          RECORD BANNER - W-L record with PCT
+          ════════════════════════════════════════════ */}
+      <div className="glass-card rounded-2xl overflow-hidden gold-glow">
+        <div className="relative p-4">
+          {/* Red accent top bar */}
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#C41E3A] via-[#FF6B7A] to-[#C41E3A]" />
+
+          <div className="flex items-center justify-between">
+            {/* W-L */}
+            <div className="flex items-center gap-3">
+              <div className="flex flex-col items-center px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-200">
+                <span className="text-[10px] font-bold text-emerald-600/70 uppercase tracking-wider">G</span>
+                <span className="text-2xl font-black text-emerald-600 leading-none mt-0.5">{s.won}</span>
+              </div>
+              <div className="flex flex-col items-center px-4 py-2 rounded-xl bg-red-50 border border-red-200">
+                <span className="text-[10px] font-bold text-red-500/70 uppercase tracking-wider">P</span>
+                <span className="text-2xl font-black text-red-500 leading-none mt-0.5">{s.lost}</span>
+              </div>
             </div>
-            <p className="text-base font-semibold text-slate-800">Sin estadísticas registradas</p>
-            <p className="text-xs text-slate-400 mt-2 max-w-[220px] mx-auto leading-relaxed">
-              Las estadísticas aparecerán cuando se registren en los partidos
-            </p>
+            {/* PCT & Games */}
+            <div className="text-right">
+              <div className="flex items-center gap-2 justify-end">
+                <span className="text-[10px] text-slate-400 uppercase tracking-wider">PCT</span>
+                <span className="text-xl font-black text-gradient-gold">{s.pct.toFixed(3).replace(/^0/, '')}</span>
+              </div>
+              <p className="text-[10px] text-slate-400 mt-0.5">{s.runsFor} CA · {s.runsAgainst} CC</p>
+            </div>
+          </div>
+
+          {/* Run diff bar */}
+          {s.played > 0 && (
+            <div className="mt-3">
+              <div className="h-1.5 rounded-full overflow-hidden flex bg-slate-100">
+                {(() => {
+                  const total = s.runsFor + s.runsAgainst
+                  const pct = total > 0 ? (s.runsFor / total) * 100 : 50
+                  return (
+                    <>
+                      <div className="h-full rounded-l-full transition-all duration-700" style={{ width: `${pct}%`, background: 'linear-gradient(90deg, #C41E3A, #FF6B7A)' }} />
+                      <div className="h-full rounded-r-full transition-all duration-700 bg-slate-200" style={{ width: `${100 - pct}%` }} />
+                    </>
+                  )
+                })()}
+              </div>
+              <div className="flex justify-between mt-1">
+                <span className="text-[9px] font-bold text-[#C41E3A]">+{s.runsFor}</span>
+                <span className="text-[9px] text-slate-400">DC: {s.runDiff > 0 ? '+' : ''}{s.runDiff}</span>
+                <span className="text-[9px] font-bold text-slate-400">-{s.runsAgainst}</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ════════════════════════════════════════════
+          BATEO - Career Batting Stats
+          ════════════════════════════════════════════ */}
+      <div className="space-y-3">
+        <SectionHeader icon={<Swords className="h-4 w-4 text-[#C41E3A]" />} title="Bateo de Por Vida" />
+
+        {/* Key Batting Stats - 2x3 grid */}
+        <div className="grid grid-cols-3 gap-2 stagger-children">
+          <CareerStatCard
+            label="AVG"
+            value={s.battingAvg > 0 ? s.battingAvg.toFixed(3).replace(/^0/, '') : '—'}
+            icon={<TrendingUp className="h-4 w-4 text-[#C41E3A]" />}
+            highlight
+          />
+          <CareerStatCard
+            label="OBP"
+            value={s.obp > 0 ? s.obp.toFixed(3).replace(/^0/, '') : '—'}
+            icon={<Eye className="h-4 w-4 text-[#C41E3A]" />}
+          />
+          <CareerStatCard
+            label="SLG"
+            value={s.slg > 0 ? s.slg.toFixed(3).replace(/^0/, '') : '—'}
+            icon={<Sparkles className="h-4 w-4 text-[#C41E3A]" />}
+          />
+          <CareerStatCard
+            label="OPS"
+            value={s.ops > 0 ? s.ops.toFixed(3).replace(/^0/, '') : '—'}
+            icon={<Award className="h-4 w-4 text-[#C41E3A]" />}
+            highlight
+          />
+          <CareerStatCard
+            label="HR"
+            value={String(s.homeRuns)}
+            icon={<Flame className="h-4 w-4 text-[#C41E3A]" />}
+          />
+          <CareerStatCard
+            label="RBI"
+            value={String(s.rbi)}
+            icon={<Target className="h-4 w-4 text-[#C41E3A]" />}
+          />
+        </div>
+
+        {/* Secondary Batting Stats */}
+        <div className="grid grid-cols-4 gap-2 stagger-children">
+          <MiniStatPill label="BR" value={String(s.stolenBases)} />
+          <MiniStatPill label="BB" value={String(s.walks)} />
+          <MiniStatPill label="K" value={String(s.strikeouts)} />
+          <MiniStatPill label="CA" value={String(s.runsFor)} />
+        </div>
+      </div>
+
+      {/* ════════════════════════════════════════════
+          PITCHEO - Career Pitching Stats
+          ════════════════════════════════════════════ */}
+      <div className="space-y-3">
+        <SectionHeader icon={<Circle className="h-4 w-4 text-[#C41E3A]" />} title="Pitcheo de Por Vida" />
+
+        {/* Key Pitching Stats - 2x3 grid */}
+        <div className="grid grid-cols-3 gap-2 stagger-children">
+          <CareerStatCard
+            label="ERA"
+            value={s.era > 0 ? s.era.toFixed(2) : '—'}
+            icon={<Shield className="h-4 w-4 text-[#C41E3A]" />}
+            highlight
+          />
+          <CareerStatCard
+            label="WHIP"
+            value={s.whip > 0 ? s.whip.toFixed(2) : '—'}
+            icon={<CircleDot className="h-4 w-4 text-[#C41E3A]" />}
+          />
+          <CareerStatCard
+            label="K"
+            value={String(s.strikeouts)}
+            icon={<Zap className="h-4 w-4 text-[#C41E3A]" />}
+          />
+          <CareerStatCard
+            label="SV"
+            value={String(s.saves)}
+            icon={<Shield className="h-4 w-4 text-[#C41E3A]" />}
+          />
+          <CareerStatCard
+            label="BB"
+            value={String(s.walks)}
+            icon={<Target className="h-4 w-4 text-[#C41E3A]" />}
+          />
+          <CareerStatCard
+            label="CG"
+            value={String(s.completeGames)}
+            icon={<Activity className="h-4 w-4 text-[#C41E3A]" />}
+          />
+        </div>
+
+        {/* Secondary Pitching Stats */}
+        <div className="grid grid-cols-3 gap-2 stagger-children">
+          <MiniStatPill label="CC" value={String(s.runsAgainst)} />
+          <MiniStatPill label="CL" value={s.era > 0 ? String(Math.round(s.runsAgainst * s.era / (s.era + 1))) : '0'} />
+          <MiniStatPill label="JC" value={String(s.completeGames)} />
+        </div>
+      </div>
+
+      {/* ════════════════════════════════════════════
+          DEFENSA - Career Fielding Stats
+          ════════════════════════════════════════════ */}
+      <div className="space-y-3">
+        <SectionHeader icon={<Shield className="h-4 w-4 text-[#C41E3A]" />} title="Defensa de Por Vida" />
+
+        <div className="glass-card rounded-2xl p-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="text-center">
+              <p className="text-2xl font-black text-gradient-gold">{s.fieldingPct > 0 ? s.fieldingPct.toFixed(3).replace(/^0/, '') : '—'}</p>
+              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">FCT%</p>
+            </div>
+            <div className="text-center">
+              <p className="text-2xl font-black text-slate-700">{s.errors}</p>
+              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">Errores</p>
+            </div>
+          </div>
+          <div className="mt-3 pt-3 grid grid-cols-3 gap-2" style={{ borderTop: '1px solid rgba(196,30,58,0.08)' }}>
+            <div className="text-center">
+              <p className="text-sm font-bold text-slate-600">{s.assists}</p>
+              <p className="text-[9px] text-slate-400 uppercase tracking-wider">Asistencias</p>
+            </div>
+            <div className="text-center">
+              <p className="text-sm font-bold text-slate-600">{s.doublePlays}</p>
+              <p className="text-[9px] text-slate-400 uppercase tracking-wider">Doble Play</p>
+            </div>
+            <div className="text-center">
+              <p className="text-sm font-bold text-slate-600">{s.played}</p>
+              <p className="text-[9px] text-slate-400 uppercase tracking-wider">Juegos</p>
+            </div>
           </div>
         </div>
-      )}
+      </div>
 
-      {/* BATTING LEADERS */}
+      {/* ════════════════════════════════════════════
+          LÍDERES INDIVIDUALES - Player career stats
+          ════════════════════════════════════════════ */}
       {hasBatterStats && (
         <div className="space-y-4">
           <SectionHeader icon="🏏" title="Líderes de Bateo" />
@@ -238,20 +421,54 @@ export default function EstadisticasTab() {
           )}
         </div>
       )}
+
+      {/* ════════════════════════════════════════════
+          ROSTER COMPLETO - All players career stats
+          ════════════════════════════════════════════ */}
+      <FullRosterStats players={players} />
+
     </div>
   )
 }
 
 /* ──────────────────────────── Sub-components ──────────────────────────── */
 
-function SectionHeader({ icon, title }: { icon: string; title: string }) {
+function SectionHeader({ icon, title }: { icon: React.ReactNode; title: string }) {
   return (
     <div className="flex items-center gap-3 pt-1">
-      <span className="text-base">{icon}</span>
+      <span className="text-base">{typeof icon === 'string' ? icon : ''}</span>
       <h3 className="text-xs font-bold uppercase tracking-[0.2em] bg-gradient-to-r from-[#C41E3A] to-[#FF6B7A] bg-clip-text text-transparent">
         {title}
       </h3>
       <div className="flex-1 h-px bg-gradient-to-r from-[#C41E3A]/40 via-[#C41E3A]/10 to-transparent" />
+    </div>
+  )
+}
+
+function CareerStatCard({ label, value, icon, highlight }: {
+  label: string
+  value: string
+  icon: React.ReactNode
+  highlight?: boolean
+}) {
+  return (
+    <div className={`glass-card rounded-2xl p-3 text-center relative overflow-hidden group bg-white ${highlight ? 'gold-glow' : 'shadow-sm shadow-slate-100'}`}>
+      <div className="relative z-10">
+        <div className="flex justify-center mb-1.5">{icon}</div>
+        <p className={`text-xl font-extrabold tracking-tight ${highlight ? 'bg-gradient-to-r from-[#C41E3A] to-[#FF6B7A] bg-clip-text text-transparent' : 'text-slate-800'}`}>
+          {value}
+        </p>
+        <p className="text-[10px] text-slate-400 mt-0.5 uppercase tracking-[0.15em] font-bold">{label}</p>
+      </div>
+    </div>
+  )
+}
+
+function MiniStatPill({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="glass-card rounded-xl p-2 text-center bg-white">
+      <p className="text-base font-extrabold text-gradient-gold">{value}</p>
+      <p className="text-[9px] text-slate-400 font-bold uppercase tracking-[0.15em]">{label}</p>
     </div>
   )
 }
@@ -343,18 +560,139 @@ function PlayerStatRow({ player, index, value, subtext }: {
   )
 }
 
+/* ──────────────────────────── Full Roster Stats Table ──────────────────────────── */
+
+function FullRosterStats({ players }: { players: PlayerData[] }) {
+  const [expanded, setExpanded] = useState(false)
+  const [filter, setFilter] = useState<'all' | 'batters' | 'pitchers'>('all')
+
+  const filtered = players.filter(p => {
+    if (p.position.includes('DT')) return false // Hide manager
+    if (filter === 'batters') return !isPitcher(p.position)
+    if (filter === 'pitchers') return isPitcher(p.position)
+    return true
+  })
+
+  const displayPlayers = expanded ? filtered : filtered.slice(0, 8)
+
+  return (
+    <div className="space-y-3">
+      <SectionHeader icon={<Users className="h-4 w-4 text-[#C41E3A]" />} title="Roster Completo" />
+
+      <div className="glass-card rounded-2xl overflow-hidden">
+        {/* Filter pills */}
+        <div className="flex items-center gap-2 p-3 pb-0">
+          {(['all', 'batters', 'pitchers'] as const).map(f => (
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
+              className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all ${
+                filter === f
+                  ? 'bg-[#C41E3A] text-white shadow-sm'
+                  : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+              }`}
+            >
+              {f === 'all' ? 'Todos' : f === 'batters' ? 'Bateadores' : 'Lanzadores'}
+            </button>
+          ))}
+        </div>
+
+        {/* Player list */}
+        <div className="p-3 space-y-1 stagger-children">
+          {displayPlayers.map(player => (
+            <div
+              key={player.id}
+              className="flex items-center justify-between py-2 px-2 rounded-lg hover:bg-slate-50 transition-colors"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                {/* Number */}
+                <span className="w-6 h-6 rounded-md bg-[#C41E3A]/10 flex items-center justify-center text-[10px] font-black text-[#C41E3A] shrink-0">
+                  {player.number || '-'}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-slate-800 truncate">
+                    {player.firstName} {player.lastName}
+                  </p>
+                  <p className="text-[9px] text-slate-400 truncate">{getPositionLabel(player.position)}</p>
+                </div>
+              </div>
+              <div className="text-right shrink-0 ml-2">
+                {player.hasStats ? (
+                  isPitcher(player.position) ? (
+                    <p className="text-xs font-bold text-[#C41E3A] tabular-nums">{player.era.toFixed(2)} ERA</p>
+                  ) : (
+                    <p className="text-xs font-bold text-[#C41E3A] tabular-nums">{player.avg.toFixed(3).replace(/^0/, '')} AVG</p>
+                  )
+                ) : (
+                  <p className="text-[10px] text-slate-300 italic">Sin stats</p>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Expand / Collapse */}
+        {filtered.length > 8 && (
+          <button
+            onClick={() => setExpanded(!expanded)}
+            className="w-full py-2.5 flex items-center justify-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#C41E3A]/60 hover:text-[#C41E3A] transition-colors border-t border-slate-100"
+          >
+            {expanded ? (
+              <>Ver menos <ChevronUp className="h-3 w-3" /></>
+            ) : (
+              <>Ver todos ({filtered.length}) <ChevronDown className="h-3 w-3" /></>
+            )}
+          </button>
+        )}
+
+        {filtered.length === 0 && (
+          <div className="py-8 text-center">
+            <p className="text-xs text-slate-400">No hay jugadores para este filtro</p>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 /* ──────────────────────────── Skeleton ──────────────────────────── */
 
 function EstadisticasSkeleton() {
   return (
     <div className="space-y-5 pb-4 animate-in fade-in duration-300">
+      {/* Header skeleton */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <Skeleton className="w-8 h-8 rounded-lg bg-slate-200" />
+          <div>
+            <Skeleton className="h-5 w-24 bg-slate-200" />
+            <Skeleton className="h-3 w-32 mt-1 bg-slate-200" />
+          </div>
+        </div>
+        <Skeleton className="h-7 w-16 rounded-full bg-slate-200" />
+      </div>
+
+      {/* Record banner skeleton */}
+      <div className="glass-card rounded-2xl p-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-16 w-16 rounded-xl bg-slate-200" />
+            <Skeleton className="h-16 w-16 rounded-xl bg-slate-200" />
+          </div>
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-20 rounded bg-slate-200" />
+            <Skeleton className="h-3 w-16 rounded bg-slate-200" />
+          </div>
+        </div>
+      </div>
+
       {/* Stat boxes skeleton */}
-      <div className="grid grid-cols-2 gap-3">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="glass-card rounded-2xl p-4 text-center bg-white">
-            <Skeleton className="h-5 w-5 mx-auto mb-2 rounded-md bg-slate-200" />
-            <Skeleton className="h-7 w-12 mx-auto mb-1 rounded bg-slate-200" />
-            <Skeleton className="h-3 w-16 mx-auto rounded bg-slate-200" />
+      <div className="grid grid-cols-3 gap-2">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="glass-card rounded-2xl p-3 text-center bg-white">
+            <Skeleton className="h-4 w-4 mx-auto mb-1.5 rounded-md bg-slate-200" />
+            <Skeleton className="h-6 w-12 mx-auto mb-1 rounded bg-slate-200" />
+            <Skeleton className="h-2.5 w-8 mx-auto rounded bg-slate-200" />
           </div>
         ))}
       </div>
