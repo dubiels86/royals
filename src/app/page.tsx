@@ -5,9 +5,12 @@ import InicioTab from '@/components/royals/inicio-tab'
 import CalendarioTab from '@/components/royals/calendario-tab'
 import RosterTab from '@/components/royals/roster-tab'
 import EstadisticasTab from '@/components/royals/estadisticas-tab'
+import AdminTab from '@/components/royals/admin-tab'
+import LoginDialog from '@/components/royals/login-dialog'
 import { ROYALS_LOGO } from '@/lib/store'
+import { useAuth } from '@/lib/auth-context'
 import Image from 'next/image'
-import { Home as HomeIcon, Calendar, Users, BarChart3 } from 'lucide-react'
+import { Home as HomeIcon, Calendar, Users, BarChart3, Shield, LogOut, Lock } from 'lucide-react'
 
 const TABS = [
   { id: 'inicio' as const, label: 'Inicio', icon: HomeIcon },
@@ -16,10 +19,16 @@ const TABS = [
   { id: 'estadisticas' as const, label: 'Estadísticas', icon: BarChart3 },
 ] as const
 
-type TabId = typeof TABS[number]['id']
+type TabId = typeof TABS[number]['id'] | 'admin'
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState<TabId>('inicio')
+  const { isAdmin, isAuthenticated, logout } = useAuth()
+
+  // Build final tabs list based on auth state
+  const finalTabs = isAdmin
+    ? [...TABS, { id: 'admin' as const, label: 'Admin', icon: Shield }]
+    : TABS
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 diamond-pattern">
@@ -64,6 +73,17 @@ export default function Home() {
                 <div className="px-2 py-0.5 rounded-full border border-white/30 bg-white/15">
                   <span className="text-[9px] font-bold text-white tracking-wider">2026</span>
                 </div>
+                {isAdmin ? (
+                  <button
+                    onClick={() => setActiveTab('admin')}
+                    className="w-8 h-8 rounded-full flex items-center justify-center bg-white/20 hover:bg-white/30 transition-colors"
+                    title="Panel Admin"
+                  >
+                    <Shield className="h-4 w-4 text-white" />
+                  </button>
+                ) : (
+                  <LoginDialog />
+                )}
                 <span className="text-xl opacity-80">⚾</span>
               </div>
             </div>
@@ -80,6 +100,7 @@ export default function Home() {
             {activeTab === 'calendario' && <CalendarioTab />}
             {activeTab === 'roster' && <RosterTab />}
             {activeTab === 'estadisticas' && <EstadisticasTab />}
+            {activeTab === 'admin' && <AdminTab />}
           </div>
         </main>
 
@@ -92,26 +113,32 @@ export default function Home() {
           <div className="bg-white border-t border-slate-200/80">
             <div className="max-w-lg mx-auto">
               <div className="flex items-center justify-around px-2 pt-2.5 pb-2">
-                {TABS.map((tab) => {
+                {finalTabs.map((tab) => {
                   const isActive = activeTab === tab.id
                   const Icon = tab.icon
                   return (
                     <button
                       key={tab.id}
                       onClick={() => setActiveTab(tab.id)}
-                      className="flex flex-col items-center justify-center gap-0.5 py-1 px-4 min-w-[64px] transition-all relative group"
+                      className="flex flex-col items-center justify-center gap-0.5 py-1 px-3 min-w-[56px] transition-all relative group"
                     >
                       <div className={`p-1.5 rounded-xl transition-all duration-300 ${
                         isActive
-                          ? 'bg-[#C41E3A]/10 shadow-[0_0_12px_rgba(196,30,58,0.1)]'
+                          ? tab.id === 'admin'
+                            ? 'bg-[#C41E3A] shadow-[0_0_12px_rgba(196,30,58,0.3)]'
+                            : 'bg-[#C41E3A]/10 shadow-[0_0_12px_rgba(196,30,58,0.1)]'
                           : 'group-hover:bg-slate-100'
                       }`}>
                         <Icon className={`h-4 w-4 transition-all duration-300 ${
-                          isActive ? 'text-[#C41E3A]' : 'text-slate-400 group-hover:text-slate-500'
+                          isActive
+                            ? tab.id === 'admin' ? 'text-white' : 'text-[#C41E3A]'
+                            : tab.id === 'admin' ? 'text-amber-500 group-hover:text-amber-600' : 'text-slate-400 group-hover:text-slate-500'
                         }`} />
                       </div>
                       <span className={`text-[10px] font-semibold transition-all duration-300 ${
-                        isActive ? 'text-[#C41E3A]' : 'text-slate-400 group-hover:text-slate-500'
+                        isActive
+                          ? tab.id === 'admin' ? 'text-[#C41E3A]' : 'text-[#C41E3A]'
+                          : tab.id === 'admin' ? 'text-amber-500/60 group-hover:text-amber-500' : 'text-slate-400 group-hover:text-slate-500'
                       }`}>
                         {tab.label}
                       </span>

@@ -1,15 +1,18 @@
-// Auth module - stubbed for read-only public app
-// next-auth is not installed, so we provide safe defaults
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/app/api/auth/[...nextauth]/route'
 
 export async function getAuthSession() {
-  return null
+  return getServerSession(authOptions)
 }
 
 export async function isSuperAdmin(): Promise<boolean> {
-  return false
+  const session = await getAuthSession()
+  return session?.user ? (session.user as any).role === 'super_admin' : false
 }
 
 export async function requireSuperAdmin() {
-  // In read-only mode, admin actions are not available
-  throw new Error('No autorizado. Se requiere acceso de super administrador.')
+  const isAdmin = await isSuperAdmin()
+  if (!isAdmin) {
+    throw new Error('No autorizado. Se requiere acceso de super administrador.')
+  }
 }

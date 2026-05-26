@@ -1,34 +1,38 @@
 import NextAuth, { NextAuthOptions } from 'next-auth'
-import GoogleProvider from 'next-auth/providers/google'
+import CredentialsProvider from 'next-auth/providers/credentials'
 
 export const authOptions: NextAuthOptions = {
   providers: [
-    GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID || '',
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
+    CredentialsProvider({
+      name: 'Admin',
+      credentials: {
+        password: { label: 'Contraseña', type: 'password' },
+      },
+      async authorize(credentials) {
+        if (!credentials?.password) return null
+
+        const adminPassword = process.env.ADMIN_PASSWORD || 'royals2026'
+        if (credentials.password === adminPassword) {
+          return {
+            id: '1',
+            name: 'Admin',
+            email: 'admin@royalsdelcerro.com',
+            role: 'super_admin',
+          }
+        }
+        return null
+      },
     }),
   ],
   secret: process.env.NEXTAUTH_SECRET,
   callbacks: {
-    async signIn({ user }) {
-      // Only allow the super admin email
-      const adminEmail = process.env.SUPER_ADMIN_EMAIL || 'dubiels86@gmail.com'
-      if (user.email === adminEmail) {
-        return true
-      }
-      // Deny access to anyone else
-      return false
-    },
     async jwt({ token, user }) {
-      // Add admin role to token
       if (user) {
-        const adminEmail = process.env.SUPER_ADMIN_EMAIL || 'dubiels86@gmail.com'
-        token.role = user.email === adminEmail ? 'super_admin' : 'user'
+        token.role = (user as any).role || 'user'
       }
       return token
     },
     async session({ session, token }) {
-      // Add role to session
       if (session.user) {
         (session.user as any).role = token.role
       }

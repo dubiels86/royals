@@ -1,27 +1,36 @@
 ---
 Task ID: 1
 Agent: Main
-Task: Fix next-auth import error, enhance career stats display
+Task: Add authentication system and admin stats editing to Royals del Cerro app
 
 Work Log:
-- Fixed `src/lib/auth.ts` - replaced broken next-auth import with stub functions (read-only public app doesn't need auth)
-- This was causing the match-events API route to fail with 500 errors (it imported from auth.ts)
-- Investigated Supabase data: 0 match_events exist, but team_stats table has rich career data for all 20 teams
-- Royals team_stats: AVG .299, OBP .386, SLG .397, OPS .783, ERA 4.16, WHIP 1.70, FPCT .970
-- Extended API to include new team stats fields: obp, slg, ops, whip, walks, stolenBases, fieldingPct, errors, assists, doublePlays, completeGames
-- Completely redesigned Estadísticas tab with "Estadísticas de Por Vida" (career stats) layout:
-  - Record banner with W/L, PCT, run differential bar
-  - Bateo de Por Vida section: AVG, OBP, SLG, OPS, HR, RBI + secondary stats (BR, BB, K, CA)
-  - Pitcheo de Por Vida section: ERA, WHIP, K, SV, BB, CG + secondary stats (CC, CL, JC)
-  - Defensa de Por Vida section: FPCT%, Errors, Assists, Double Plays
-  - Individual player leaders (when match_events data becomes available)
-  - Full Roster Stats with filter pills (Todos/Bateadores/Lanzadores) and expand/collapse
-- Fixed lucide-react import: `Baseball` doesn't exist, replaced with `Circle`
-- Removed unused `ROYALS_COLOR` import
+- Installed next-auth@4 via bun
+- Created .env with NEXTAUTH_SECRET, NEXTAUTH_URL, ADMIN_PASSWORD=royals2026
+- Updated /src/app/api/auth/[...nextauth]/route.ts with CredentialsProvider (password-only auth)
+- Updated /src/lib/auth.ts to use getServerSession from next-auth with proper admin checking
+- Updated /src/app/layout.tsx to include AuthProvider wrapping QueryProvider
+- Created /src/components/royals/login-dialog.tsx - password login dialog with lock icon in header
+- Created /src/components/royals/admin-tab.tsx - full admin panel with:
+  - Game selector (finished + scheduled Royals games)
+  - Match events editor with increment/decrement buttons for each stat type
+  - Batter stats: VB, H, 2B, 3B, HR, RBI, C, BB, K, BR, BG, SF
+  - Pitcher stats: IP, K, H, C, CL, BB, HR, G, P, SV
+  - Add/remove players from game
+  - Save and Finalize buttons with mutation
+  - Auto-invalidates all relevant queries on save
+- Updated /src/app/page.tsx with:
+  - Admin tab that appears only when authenticated as admin
+  - Lock icon in header for non-authenticated users -> opens login dialog
+  - Shield icon in header for admin users -> navigates to Admin tab
+  - Admin tab in bottom nav bar (only visible to admins)
+- Fixed ESLint errors: removed useEffect setState pattern, used direct state update during render
+- All lint checks pass cleanly
+- Verified auth flow: correct password -> session with super_admin role, wrong password -> empty session
+- Verified API protection: POST to /api/match-events returns 403 without auth
 
 Stage Summary:
-- Auth module fixed - no more 500 errors on API routes
-- Career stats API extended with 11 new fields from team_stats table
-- Estadísticas tab completely redesigned for career/lifetime stats display
-- Server running stable on port 3000
-- All API endpoints returning 200 OK with complete data
+- Authentication system fully implemented with next-auth v4 Credentials provider
+- Admin password: "royals2026" (configurable via ADMIN_PASSWORD env var)
+- Admin tab with full stats editing capability
+- All API endpoints for writing are protected with requireSuperAdmin()
+- Login via lock icon in header, admin tab appears in bottom nav when authenticated
