@@ -22,22 +22,22 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<TabId>('inicio')
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0a1628] diamond-pattern">
+    <div className="min-h-screen flex flex-col bg-slate-50 diamond-pattern">
       <div className="w-full max-w-lg mx-auto flex flex-col min-h-screen relative">
         {/* Header */}
         <header className="sticky top-0 z-40">
-          <div className="relative overflow-hidden" style={{ backgroundColor: '#0f1f35' }}>
+          <div className="relative overflow-hidden bg-[#C41E3A]">
             {/* Stadium light effect */}
             <div className="absolute inset-0 stadium-light" />
             {/* Decorative top line */}
-            <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#C9A84C] to-transparent" />
+            <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-white/40 to-transparent" />
             {/* Shimmer overlay */}
-            <div className="absolute inset-0 shimmer-gold opacity-30" />
+            <div className="absolute inset-0 shimmer-gold opacity-40" />
 
             <div className="relative flex items-center justify-between py-3 px-4">
               <div className="flex items-center gap-3">
                 <div className="relative">
-                  <div className="w-11 h-11 rounded-full overflow-hidden ring-2 ring-[#C9A84C]/40 bg-[#1d3557] flex items-center justify-center gold-glow">
+                  <div className="w-11 h-11 rounded-full overflow-hidden ring-2 ring-white/40 bg-white flex items-center justify-center gold-glow">
                     <Image
                       src={ROYALS_LOGO}
                       alt="Royals del Cerro"
@@ -55,21 +55,21 @@ export default function Home() {
                   <h1 className="text-base font-black text-white leading-tight tracking-wider">
                     ROYALS
                   </h1>
-                  <p className="text-[9px] text-[#C9A84C] leading-none font-semibold tracking-[0.2em] uppercase">
+                  <p className="text-[9px] text-white/70 leading-none font-semibold tracking-[0.2em] uppercase">
                     del Cerro
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <div className="px-2 py-0.5 rounded-full border border-[#C9A84C]/30 bg-[#C9A84C]/10">
-                  <span className="text-[9px] font-bold text-[#C9A84C] tracking-wider">2026</span>
+                <div className="px-2 py-0.5 rounded-full border border-white/30 bg-white/15">
+                  <span className="text-[9px] font-bold text-white tracking-wider">2026</span>
                 </div>
                 <span className="text-xl opacity-80">⚾</span>
               </div>
             </div>
 
             {/* Bottom border */}
-            <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+            <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent" />
           </div>
         </header>
 
@@ -87,9 +87,9 @@ export default function Home() {
         <nav className="fixed bottom-0 left-0 right-0 z-50">
           <div className="relative">
             {/* Top border glow */}
-            <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#C9A84C]/40 to-transparent" />
+            <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#C41E3A]/30 to-transparent" />
           </div>
-          <div style={{ backgroundColor: '#0c1a2e' }}>
+          <div className="bg-white border-t border-slate-200/80">
             <div className="max-w-lg mx-auto">
               <div className="flex items-center justify-around px-2 pt-2.5 pb-2">
                 {TABS.map((tab) => {
@@ -103,20 +103,20 @@ export default function Home() {
                     >
                       <div className={`p-1.5 rounded-xl transition-all duration-300 ${
                         isActive
-                          ? 'bg-[#C9A84C]/20 shadow-[0_0_15px_rgba(201,168,76,0.15)]'
-                          : 'group-hover:bg-white/5'
+                          ? 'bg-[#C41E3A]/10 shadow-[0_0_12px_rgba(196,30,58,0.1)]'
+                          : 'group-hover:bg-slate-100'
                       }`}>
                         <Icon className={`h-4 w-4 transition-all duration-300 ${
-                          isActive ? 'text-[#C9A84C]' : 'text-white/40 group-hover:text-white/60'
+                          isActive ? 'text-[#C41E3A]' : 'text-slate-400 group-hover:text-slate-500'
                         }`} />
                       </div>
                       <span className={`text-[10px] font-semibold transition-all duration-300 ${
-                        isActive ? 'text-[#C9A84C]' : 'text-white/40 group-hover:text-white/60'
+                        isActive ? 'text-[#C41E3A]' : 'text-slate-400 group-hover:text-slate-500'
                       }`}>
                         {tab.label}
                       </span>
                       {isActive && (
-                        <div className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-5 h-[2px] rounded-full bg-gradient-to-r from-[#C9A84C] to-[#E8D48B]" />
+                        <div className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-5 h-[2px] rounded-full bg-gradient-to-r from-[#C41E3A] to-[#FF6B7A]" />
                       )}
                     </button>
                   )

@@ -15,7 +15,7 @@ export default function EstadisticasTab() {
   })
 
   if (isLoading) return <EstadisticasSkeleton />
-  if (error) return <div className="p-4 text-center text-muted-foreground">Error al cargar estadísticas</div>
+  if (error) return <div className="p-4 text-center text-slate-400">Error al cargar estadísticas</div>
   if (!team) return null
 
   const players = team.players as PlayerData[]
@@ -41,53 +41,48 @@ export default function EstadisticasTab() {
     <div className="space-y-5 pb-4 animate-slide-in">
       {/* Team Stats Overview — 2×2 glass grid */}
       <div className="grid grid-cols-2 gap-3 stagger-children">
-        <div className="glass-card rounded-2xl p-4 text-center gold-glow relative overflow-hidden group">
-          <div className="absolute inset-0 stadium-light opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-          <TrendingUp className="h-5 w-5 mx-auto mb-2 text-[#C9A84C] relative z-10" />
-          <p className="text-2xl font-extrabold text-gradient-gold relative z-10 tracking-tight">
+        <div className="glass-card rounded-2xl p-4 text-center relative overflow-hidden group bg-white shadow-sm shadow-[#C41E3A]/10">
+          <TrendingUp className="h-5 w-5 mx-auto mb-2 text-[#C41E3A] relative z-10" />
+          <p className="text-2xl font-extrabold relative z-10 tracking-tight bg-gradient-to-r from-[#C41E3A] to-[#FF6B7A] bg-clip-text text-transparent">
             {team.stats.battingAvg > 0 ? team.stats.battingAvg.toFixed(3).replace(/^0/, '') : '—'}
           </p>
-          <p className="text-[11px] text-muted-foreground/70 mt-1 uppercase tracking-widest relative z-10">AVG Equipo</p>
+          <p className="text-[11px] text-slate-400 mt-1 uppercase tracking-widest relative z-10">AVG Equipo</p>
         </div>
 
-        <div className="glass-card rounded-2xl p-4 text-center relative overflow-hidden group">
-          <div className="absolute inset-0 stadium-light opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-          <Shield className="h-5 w-5 mx-auto mb-2 text-[#C9A84C] relative z-10" />
-          <p className="text-2xl font-extrabold text-gradient-gold relative z-10 tracking-tight">
+        <div className="glass-card rounded-2xl p-4 text-center relative overflow-hidden group bg-white shadow-sm shadow-[#C41E3A]/10">
+          <Shield className="h-5 w-5 mx-auto mb-2 text-[#C41E3A] relative z-10" />
+          <p className="text-2xl font-extrabold relative z-10 tracking-tight bg-gradient-to-r from-[#C41E3A] to-[#FF6B7A] bg-clip-text text-transparent">
             {team.stats.era > 0 ? team.stats.era.toFixed(2) : '—'}
           </p>
-          <p className="text-[11px] text-muted-foreground/70 mt-1 uppercase tracking-widest relative z-10">ERA Equipo</p>
+          <p className="text-[11px] text-slate-400 mt-1 uppercase tracking-widest relative z-10">ERA Equipo</p>
         </div>
 
-        <div className="glass-card rounded-2xl p-4 text-center relative overflow-hidden group">
-          <div className="absolute inset-0 stadium-light opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-          <Flame className="h-5 w-5 mx-auto mb-2 text-orange-400 relative z-10" />
-          <p className="text-2xl font-extrabold text-gradient-gold relative z-10 tracking-tight">
+        <div className="glass-card rounded-2xl p-4 text-center relative overflow-hidden group bg-white shadow-sm shadow-[#C41E3A]/10">
+          <Flame className="h-5 w-5 mx-auto mb-2 text-[#C41E3A] relative z-10" />
+          <p className="text-2xl font-extrabold relative z-10 tracking-tight bg-gradient-to-r from-[#C41E3A] to-[#FF6B7A] bg-clip-text text-transparent">
             {team.stats.homeRuns}
           </p>
-          <p className="text-[11px] text-muted-foreground/70 mt-1 uppercase tracking-widest relative z-10">Jonrones</p>
+          <p className="text-[11px] text-slate-400 mt-1 uppercase tracking-widest relative z-10">Jonrones</p>
         </div>
 
-        <div className="glass-card rounded-2xl p-4 text-center relative overflow-hidden group">
-          <div className="absolute inset-0 stadium-light opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-          <Target className="h-5 w-5 mx-auto mb-2 text-red-400 relative z-10" />
-          <p className="text-2xl font-extrabold text-gradient-gold relative z-10 tracking-tight">
+        <div className="glass-card rounded-2xl p-4 text-center relative overflow-hidden group bg-white shadow-sm shadow-[#C41E3A]/10">
+          <Target className="h-5 w-5 mx-auto mb-2 text-[#C41E3A] relative z-10" />
+          <p className="text-2xl font-extrabold relative z-10 tracking-tight bg-gradient-to-r from-[#C41E3A] to-[#FF6B7A] bg-clip-text text-transparent">
             {team.stats.strikeouts}
           </p>
-          <p className="text-[11px] text-muted-foreground/70 mt-1 uppercase tracking-widest relative z-10">Ponches</p>
+          <p className="text-[11px] text-slate-400 mt-1 uppercase tracking-widest relative z-10">Ponches</p>
         </div>
       </div>
 
       {/* No Stats Message */}
       {!hasBatterStats && !hasPitcherStats && (
-        <div className="glass-card rounded-2xl p-8 text-center gold-glow relative overflow-hidden">
-          <div className="absolute inset-0 stadium-light" />
+        <div className="glass-card rounded-2xl p-8 text-center relative overflow-hidden bg-white shadow-sm shadow-[#C41E3A]/10">
           <div className="relative z-10">
-            <div className="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center" style={{ background: 'rgba(201,168,76,0.1)', border: '1px solid rgba(201,168,76,0.2)' }}>
-              <BarChart3 className="h-8 w-8 text-[#C9A84C]" />
+            <div className="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center" style={{ background: 'rgba(196,30,58,0.08)', border: '1px solid rgba(196,30,58,0.15)' }}>
+              <BarChart3 className="h-8 w-8 text-[#C41E3A]" />
             </div>
-            <p className="text-base font-semibold text-foreground/90">Sin estadísticas registradas</p>
-            <p className="text-xs text-muted-foreground/60 mt-2 max-w-[220px] mx-auto leading-relaxed">
+            <p className="text-base font-semibold text-slate-800">Sin estadísticas registradas</p>
+            <p className="text-xs text-slate-400 mt-2 max-w-[220px] mx-auto leading-relaxed">
               Las estadísticas aparecerán cuando se registren en los partidos
             </p>
           </div>
@@ -101,7 +96,7 @@ export default function EstadisticasTab() {
 
           {topAVG.length > 0 && (
             <StatCategoryCard
-              icon={<TrendingUp className="h-4 w-4 text-[#C9A84C]" />}
+              icon={<TrendingUp className="h-4 w-4 text-[#C41E3A]" />}
               title="Mejor Promedio"
             >
               {topAVG.slice(0, 5).map((player, index) => (
@@ -118,7 +113,7 @@ export default function EstadisticasTab() {
 
           {topHR.length > 0 && (
             <StatCategoryCard
-              icon={<Flame className="h-4 w-4 text-orange-400" />}
+              icon={<Flame className="h-4 w-4 text-[#C41E3A]" />}
               title="Jonrones"
             >
               {topHR.slice(0, 5).map((player, index) => (
@@ -135,7 +130,7 @@ export default function EstadisticasTab() {
 
           {topRBI.length > 0 && (
             <StatCategoryCard
-              icon={<Target className="h-4 w-4 text-red-400" />}
+              icon={<Target className="h-4 w-4 text-[#C41E3A]" />}
               title="Carreras Impulsadas"
             >
               {topRBI.slice(0, 5).map((player, index) => (
@@ -152,7 +147,7 @@ export default function EstadisticasTab() {
 
           {topH.length > 0 && (
             <StatCategoryCard
-              icon={<BarChart3 className="h-4 w-4 text-[#C9A84C]" />}
+              icon={<BarChart3 className="h-4 w-4 text-[#C41E3A]" />}
               title="Líder de Hits"
             >
               {topH.slice(0, 3).map((player, index) => (
@@ -169,7 +164,7 @@ export default function EstadisticasTab() {
 
           {topSB.length > 0 && (
             <StatCategoryCard
-              icon={<Zap className="h-4 w-4 text-sky-400" />}
+              icon={<Zap className="h-4 w-4 text-[#C41E3A]" />}
               title="Bases Robadas"
             >
               {topSB.slice(0, 5).map((player, index) => (
@@ -193,7 +188,7 @@ export default function EstadisticasTab() {
 
           {topERA.length > 0 && (
             <StatCategoryCard
-              icon={<Shield className="h-4 w-4 text-emerald-400" />}
+              icon={<Shield className="h-4 w-4 text-[#C41E3A]" />}
               title="Mejor Efectividad"
             >
               {topERA.slice(0, 5).map((player, index) => (
@@ -210,7 +205,7 @@ export default function EstadisticasTab() {
 
           {topK.length > 0 && (
             <StatCategoryCard
-              icon={<Zap className="h-4 w-4 text-red-400" />}
+              icon={<Zap className="h-4 w-4 text-[#C41E3A]" />}
               title="Líder de Ponches"
             >
               {topK.slice(0, 5).map((player, index) => (
@@ -227,7 +222,7 @@ export default function EstadisticasTab() {
 
           {topSV.length > 0 && (
             <StatCategoryCard
-              icon={<Shield className="h-4 w-4 text-purple-400" />}
+              icon={<Shield className="h-4 w-4 text-[#C41E3A]" />}
               title="Juegos Salvados"
             >
               {topSV.slice(0, 5).map((player, index) => (
@@ -253,10 +248,10 @@ function SectionHeader({ icon, title }: { icon: string; title: string }) {
   return (
     <div className="flex items-center gap-3 pt-1">
       <span className="text-base">{icon}</span>
-      <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-gradient-gold">
+      <h3 className="text-xs font-bold uppercase tracking-[0.2em] bg-gradient-to-r from-[#C41E3A] to-[#FF6B7A] bg-clip-text text-transparent">
         {title}
       </h3>
-      <div className="flex-1 h-px bg-gradient-to-r from-[#C9A84C]/40 via-[#C9A84C]/10 to-transparent" />
+      <div className="flex-1 h-px bg-gradient-to-r from-[#C41E3A]/40 via-[#C41E3A]/10 to-transparent" />
     </div>
   )
 }
@@ -267,13 +262,13 @@ function StatCategoryCard({ icon, title, children }: {
   children: React.ReactNode
 }) {
   return (
-    <div className="glass-card-gold rounded-2xl overflow-hidden">
+    <div className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100">
       {/* Category header */}
       <div className="px-4 pt-4 pb-2 flex items-center gap-2.5">
-        <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: 'rgba(201,168,76,0.12)', border: '1px solid rgba(201,168,76,0.18)' }}>
+        <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: 'rgba(196,30,58,0.08)', border: '1px solid rgba(196,30,58,0.15)' }}>
           {icon}
         </div>
-        <span className="text-sm font-bold text-[#E8D48B]">{title}</span>
+        <span className="text-sm font-bold text-[#C41E3A]">{title}</span>
       </div>
 
       {/* Player rows */}
@@ -296,10 +291,10 @@ function PlayerStatRow({ player, index, value, subtext }: {
     2: { bg: 'linear-gradient(135deg, #D97706, #92400E)', ring: 'ring-amber-700/50', text: '#fffbeb' },
   }
 
-  const rank = rankStyles[index] ?? { bg: 'rgba(255,255,255,0.06)', ring: 'ring-white/10', text: '#9ca3af' }
+  const rank = rankStyles[index] ?? { bg: 'rgba(196,30,58,0.08)', ring: 'ring-[#C41E3A]/20', text: '#64748b' }
 
   return (
-    <div className="flex items-center gap-3 py-2.5 border-b border-white/[0.04] last:border-0 group/row">
+    <div className="flex items-center gap-3 py-2.5 border-b border-slate-100 last:border-0 group/row">
       {/* Rank badge */}
       <div
         className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-extrabold shrink-0 shadow-lg"
@@ -311,7 +306,7 @@ function PlayerStatRow({ player, index, value, subtext }: {
       {/* Player photo / avatar */}
       <div className="relative shrink-0">
         {player.photo ? (
-          <div className="w-9 h-9 rounded-full p-[2px]" style={{ background: 'linear-gradient(135deg, #C9A84C, #9A7B2E)' }}>
+          <div className="w-9 h-9 rounded-full p-[2px]" style={{ background: 'linear-gradient(135deg, #C41E3A, #FF6B7A)' }}>
             <Image
               src={player.photo}
               alt={player.firstName}
@@ -323,7 +318,7 @@ function PlayerStatRow({ player, index, value, subtext }: {
         ) : (
           <div
             className="w-9 h-9 rounded-full flex items-center justify-center text-[11px] font-bold"
-            style={{ background: 'linear-gradient(135deg, #1d3557, #2a4a7f)', border: '2px solid rgba(201,168,76,0.3)', color: '#E8D48B' }}
+            style={{ background: 'rgba(196,30,58,0.08)', border: '2px solid rgba(196,30,58,0.2)', color: '#C41E3A' }}
           >
             {player.firstName.charAt(0)}
           </div>
@@ -332,20 +327,15 @@ function PlayerStatRow({ player, index, value, subtext }: {
 
       {/* Name + subtext */}
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-foreground/90 truncate group-hover/row:text-[#E8D48B] transition-colors duration-200">
+        <p className="text-sm font-semibold text-slate-800 truncate group-hover/row:text-[#C41E3A] transition-colors duration-200">
           {player.firstName} {player.lastName}
         </p>
-        <p className="text-[10px] text-muted-foreground/50 truncate">{subtext}</p>
+        <p className="text-[10px] text-slate-400 truncate">{subtext}</p>
       </div>
 
       {/* Value badge */}
       <div
-        className="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold tracking-wide"
-        style={{
-          background: 'rgba(201,168,76,0.08)',
-          border: '1px solid rgba(201,168,76,0.18)',
-          color: '#E8D48B',
-        }}
+        className="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold tracking-wide bg-white border border-[#C41E3A]/15 text-[#C41E3A]"
       >
         {value}
       </div>
@@ -361,30 +351,30 @@ function EstadisticasSkeleton() {
       {/* Stat boxes skeleton */}
       <div className="grid grid-cols-2 gap-3">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="glass-card rounded-2xl p-4 text-center">
-            <Skeleton className="h-5 w-5 mx-auto mb-2 rounded-md bg-white/5" />
-            <Skeleton className="h-7 w-12 mx-auto mb-1 rounded bg-white/5" />
-            <Skeleton className="h-3 w-16 mx-auto rounded bg-white/5" />
+          <div key={i} className="glass-card rounded-2xl p-4 text-center bg-white">
+            <Skeleton className="h-5 w-5 mx-auto mb-2 rounded-md bg-slate-200" />
+            <Skeleton className="h-7 w-12 mx-auto mb-1 rounded bg-slate-200" />
+            <Skeleton className="h-3 w-16 mx-auto rounded bg-slate-200" />
           </div>
         ))}
       </div>
 
       {/* Category card skeleton */}
-      <div className="glass-card-gold rounded-2xl overflow-hidden">
+      <div className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100">
         <div className="px-4 pt-4 pb-2 flex items-center gap-2.5">
-          <Skeleton className="h-7 w-7 rounded-lg bg-white/5" />
-          <Skeleton className="h-4 w-28 rounded bg-white/5" />
+          <Skeleton className="h-7 w-7 rounded-lg bg-slate-200" />
+          <Skeleton className="h-4 w-28 rounded bg-slate-200" />
         </div>
         <div className="px-3 pb-3 space-y-0">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-3 py-2.5 border-b border-white/[0.04]">
-              <Skeleton className="h-7 w-7 rounded-full bg-white/5" />
-              <Skeleton className="h-9 w-9 rounded-full bg-white/5" />
+            <div key={i} className="flex items-center gap-3 py-2.5 border-b border-slate-100">
+              <Skeleton className="h-7 w-7 rounded-full bg-slate-200" />
+              <Skeleton className="h-9 w-9 rounded-full bg-slate-200" />
               <div className="flex-1 space-y-1.5">
-                <Skeleton className="h-3.5 w-24 rounded bg-white/5" />
-                <Skeleton className="h-2.5 w-16 rounded bg-white/5" />
+                <Skeleton className="h-3.5 w-24 rounded bg-slate-200" />
+                <Skeleton className="h-2.5 w-16 rounded bg-slate-200" />
               </div>
-              <Skeleton className="h-7 w-12 rounded-xl bg-white/5" />
+              <Skeleton className="h-7 w-12 rounded-xl bg-slate-200" />
             </div>
           ))}
         </div>

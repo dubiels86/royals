@@ -50,41 +50,41 @@ export default function CalendarioTab() {
           <div className="flex items-center gap-3">
             {/* W/L with scoreboard aesthetic */}
             <div className="flex items-center gap-1.5">
-              <div className="flex flex-col items-center px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/20">
-                <span className="text-[10px] font-medium text-emerald-400/70 uppercase tracking-wider">G</span>
-                <span className="text-lg font-black text-emerald-400 leading-none mt-0.5">{wins}</span>
+              <div className="flex flex-col items-center px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200">
+                <span className="text-[10px] font-medium text-emerald-600/70 uppercase tracking-wider">G</span>
+                <span className="text-lg font-black text-emerald-600 leading-none mt-0.5">{wins}</span>
               </div>
-              <div className="flex flex-col items-center px-3 py-1.5 rounded-lg bg-red-500/15 border border-red-500/20">
-                <span className="text-[10px] font-medium text-red-400/70 uppercase tracking-wider">P</span>
-                <span className="text-lg font-black text-red-400 leading-none mt-0.5">{losses}</span>
+              <div className="flex flex-col items-center px-3 py-1.5 rounded-lg bg-red-50 border border-red-200">
+                <span className="text-[10px] font-medium text-red-500/70 uppercase tracking-wider">P</span>
+                <span className="text-lg font-black text-red-500 leading-none mt-0.5">{losses}</span>
               </div>
             </div>
             {/* Win percentage separator */}
-            <div className="w-px h-8 bg-white/10" />
+            <div className="w-px h-8 bg-slate-200" />
             <div className="text-center">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider">PCT</span>
+              <span className="text-[10px] text-slate-400 uppercase tracking-wider">PCT</span>
               <p className="text-sm font-bold text-gradient-gold">{winPct}%</p>
             </div>
           </div>
           <div className="text-right">
-            <p className="text-xs text-muted-foreground">
-              {finished.length} <span className="text-white/40">juegos</span>
+            <p className="text-xs text-slate-500">
+              {finished.length} <span className="text-slate-400">juegos</span>
             </p>
             {/* Mini win bar */}
-            <div className="flex gap-0.5 mt-1.5 h-1 rounded-full overflow-hidden w-20">
+            <div className="flex gap-0.5 mt-1.5 h-1 rounded-full overflow-hidden w-20 bg-slate-100">
               {finished.length > 0 ? (
                 <>
                   <div
-                    className="bg-emerald-500/80 rounded-l-full transition-all duration-500"
+                    className="bg-emerald-500 rounded-l-full transition-all duration-500"
                     style={{ width: `${(wins / finished.length) * 100}%` }}
                   />
                   <div
-                    className="bg-red-500/60 rounded-r-full transition-all duration-500"
+                    className="bg-red-500 rounded-r-full transition-all duration-500"
                     style={{ width: `${(losses / finished.length) * 100}%` }}
                   />
                 </>
               ) : (
-                <div className="bg-white/10 w-full rounded-full" />
+                <div className="bg-slate-200 w-full rounded-full" />
               )}
             </div>
           </div>
@@ -104,14 +104,11 @@ export default function CalendarioTab() {
                   className={`
                     relative inline-flex items-center px-4 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-all duration-300 shrink-0
                     ${isActive
-                      ? 'glass-card-gold gold-glow text-[#E8D48B] scale-105'
-                      : 'glass-card text-white/50 hover:text-white/80 hover:border-white/15'
+                      ? 'bg-[#C41E3A] text-white shadow-md shadow-[#C41E3A]/20 scale-105'
+                      : 'bg-white text-slate-500 border border-slate-200 hover:text-slate-700 hover:border-slate-300'
                     }
                   `}
                 >
-                  {isActive && (
-                    <span className="absolute inset-0 rounded-full shimmer-gold" />
-                  )}
                   <span className="relative">J{round}</span>
                 </button>
               )
@@ -123,18 +120,18 @@ export default function CalendarioTab() {
       {/* Round Header */}
       <div className="flex items-center justify-between px-1">
         <h3 className="text-sm font-bold flex items-center gap-2">
-          <div className="w-5 h-5 rounded-md bg-[#C9A84C]/15 flex items-center justify-center">
-            <Calendar className="h-3 w-3 text-[#C9A84C]" />
+          <div className="w-5 h-5 rounded-md bg-[#C41E3A]/10 flex items-center justify-center">
+            <Calendar className="h-3 w-3 text-[#C41E3A]" />
           </div>
-          <span className="text-white/90">Jornada</span>
+          <span className="text-slate-700">Jornada</span>
           <span className="text-gradient-gold">{activeRound}</span>
         </h3>
         <button
           onClick={() => shareCalendar(activeRound, filteredGames)}
-          className="p-2 rounded-xl glass-card hover:border-[#C9A84C]/30 transition-all duration-300 group"
+          className="p-2 rounded-xl bg-white border border-slate-200 hover:border-[#C41E3A]/30 hover:shadow-sm transition-all duration-300 group"
           title="Compartir"
         >
-          <Share2 className="h-3.5 w-3.5 text-white/40 group-hover:text-[#C9A84C] transition-colors" />
+          <Share2 className="h-3.5 w-3.5 text-slate-400 group-hover:text-[#C41E3A] transition-colors" />
         </button>
       </div>
 
@@ -147,7 +144,7 @@ export default function CalendarioTab() {
 
       {filteredGames.length === 0 && (
         <div className="glass-card rounded-2xl py-12 text-center">
-          <Calendar className="h-8 w-8 mx-auto text-white/20 mb-3" />
+          <Calendar className="h-8 w-8 mx-auto text-slate-300 mb-3" />
           <p className="text-sm text-muted-foreground">No hay partidos para esta jornada</p>
         </div>
       )}
@@ -173,7 +170,7 @@ function RoyalsMatchCard({ match }: { match: MatchData }) {
     <div
       className={`
         glass-card rounded-2xl overflow-hidden transition-all duration-300 animate-slide-in
-        border-l-2 border-l-[#C9A84C]
+        border-l-2 border-l-[#C41E3A]
         ${won ? 'gold-glow' : ''}
         ${isLive ? 'border-l-emerald-400' : ''}
       `}
@@ -182,43 +179,43 @@ function RoyalsMatchCard({ match }: { match: MatchData }) {
       <div className={`
         flex items-center justify-between px-4 py-2
         ${isLive
-          ? 'bg-emerald-500/10 border-b border-emerald-500/20'
+          ? 'bg-emerald-50 border-b border-emerald-200'
           : won
-            ? 'bg-emerald-500/5 border-b border-emerald-500/10'
+            ? 'bg-emerald-50/50 border-b border-emerald-100'
             : isFinished
-              ? 'bg-red-500/5 border-b border-red-500/10'
-              : 'bg-white/[0.02] border-b border-white/[0.04]'
+              ? 'bg-red-50/50 border-b border-red-100'
+              : 'bg-slate-50 border-b border-slate-100'
         }
       `}>
         <div className="flex items-center gap-2">
           {isLive ? (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 text-[10px] font-bold uppercase tracking-wider">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-600 text-[10px] font-bold uppercase tracking-wider">
               <span className="relative flex h-1.5 w-1.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
               </span>
               EN VIVO
             </span>
           ) : isFinished ? (
             <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${
               won
-                ? 'bg-emerald-500/15 text-emerald-400'
-                : 'bg-red-500/15 text-red-400'
+                ? 'bg-emerald-100 text-emerald-600'
+                : 'bg-red-100 text-red-600'
             }`}>
               <CheckCircle2 className="h-2.5 w-2.5" />
               {won ? 'Victoria' : 'Derrota'}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/5 text-white/40 text-[10px] font-medium uppercase tracking-wider">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[10px] font-medium uppercase tracking-wider">
               <Clock className="h-2.5 w-2.5" />
               Programado
             </span>
           )}
-          <span className="text-[10px] text-white/30 font-medium">
+          <span className="text-[10px] text-slate-400 font-medium">
             {isHome ? 'LOCAL' : 'VISITANTE'}
           </span>
         </div>
-        <span className="text-[10px] text-white/30 tabular-nums">
+        <span className="text-[10px] text-slate-400 tabular-nums">
           {format(new Date(match.date), "d MMM · HH:mm", { locale: es })}
         </span>
       </div>
@@ -237,27 +234,27 @@ function RoyalsMatchCard({ match }: { match: MatchData }) {
                     alt={opponent.name}
                     width={36}
                     height={36}
-                    className="w-9 h-9 rounded-full object-cover ring-1 ring-white/10"
+                    className="w-9 h-9 rounded-full object-cover ring-1 ring-slate-200"
                   />
                 ) : (
                   <div
-                    className="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold ring-1 ring-white/10"
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold ring-1 ring-slate-200"
                     style={{ backgroundColor: opponent.color || '#333' }}
                   >
                     {(opponent.nickname || opponent.name || '?').charAt(0)}
                   </div>
                 )}
                 {isHome && (
-                  <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#1d3557] border border-[#C9A84C]/40 flex items-center justify-center">
-                    <span className="text-[6px] text-[#C9A84C]">⌂</span>
+                  <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#C41E3A] border border-white flex items-center justify-center">
+                    <span className="text-[6px] text-white">⌂</span>
                   </span>
                 )}
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-bold text-white/90 truncate">
+                <p className="text-sm font-bold text-slate-800 truncate">
                   vs {opponent.nickname || opponent.name}
                 </p>
-                <p className="text-[10px] text-white/30 truncate">{opponent.name}</p>
+                <p className="text-[10px] text-slate-400 truncate">{opponent.name}</p>
               </div>
             </div>
 
@@ -267,24 +264,24 @@ function RoyalsMatchCard({ match }: { match: MatchData }) {
               <div className={`
                 flex flex-col items-center justify-center w-11 h-11 rounded-lg
                 ${won
-                  ? 'bg-emerald-500/15 border border-emerald-500/25'
+                  ? 'bg-emerald-50 border border-emerald-200'
                   : isLive
-                    ? 'bg-emerald-500/10 border border-emerald-500/15'
-                    : 'bg-red-500/10 border border-red-500/15'
+                    ? 'bg-emerald-50 border border-emerald-100'
+                    : 'bg-red-50 border border-red-200'
                 }
               `}>
                 <span className={`
                   text-xl font-black leading-none tabular-nums
-                  ${won ? 'text-emerald-400' : isLive ? 'text-emerald-400' : 'text-red-400'}
+                  ${won ? 'text-emerald-600' : isLive ? 'text-emerald-600' : 'text-red-600'}
                 `}>
                   {royalsScore}
                 </span>
               </div>
               {/* Divider */}
-              <span className="text-white/20 text-xs font-light">–</span>
+              <span className="text-slate-300 text-xs font-light">–</span>
               {/* Opponent Score */}
-              <div className="flex flex-col items-center justify-center w-11 h-11 rounded-lg bg-white/5 border border-white/10">
-                <span className="text-xl font-black leading-none tabular-nums text-white/50">
+              <div className="flex flex-col items-center justify-center w-11 h-11 rounded-lg bg-slate-50 border border-slate-200">
+                <span className="text-xl font-black leading-none tabular-nums text-slate-500">
                   {oppScore}
                 </span>
               </div>
@@ -301,11 +298,11 @@ function RoyalsMatchCard({ match }: { match: MatchData }) {
                     alt={opponent.name}
                     width={36}
                     height={36}
-                    className="w-9 h-9 rounded-full object-cover ring-1 ring-white/10 opacity-80"
+                    className="w-9 h-9 rounded-full object-cover ring-1 ring-slate-200 opacity-80"
                   />
                 ) : (
                   <div
-                    className="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold ring-1 ring-white/10 opacity-80"
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold ring-1 ring-slate-200 opacity-80"
                     style={{ backgroundColor: opponent.color || '#333' }}
                   >
                     {(opponent.nickname || opponent.name || '?').charAt(0)}
@@ -313,13 +310,13 @@ function RoyalsMatchCard({ match }: { match: MatchData }) {
                 )}
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-bold text-white/80 truncate">
+                <p className="text-sm font-bold text-slate-700 truncate">
                   vs {opponent.nickname || opponent.name}
                 </p>
-                <p className="text-[10px] text-white/25 truncate">{opponent.name}</p>
+                <p className="text-[10px] text-slate-400 truncate">{opponent.name}</p>
               </div>
             </div>
-            <div className="flex items-center gap-1 text-[#C9A84C]/60 shrink-0">
+            <div className="flex items-center gap-1 text-[#C41E3A]/50 shrink-0">
               <ChevronRight className="h-4 w-4" />
             </div>
           </div>
@@ -327,19 +324,19 @@ function RoyalsMatchCard({ match }: { match: MatchData }) {
 
         {/* Hits / Errors — Bottom Detail Line */}
         {(isFinished || isLive) && (match.homeHits > 0 || match.awayHits > 0) && (
-          <div className="flex items-center gap-3 mt-2.5 pt-2.5 border-t border-white/[0.04]">
-            <div className="flex items-center gap-4 text-[10px] text-white/25 font-mono">
+          <div className="flex items-center gap-3 mt-2.5 pt-2.5 border-t border-slate-100">
+            <div className="flex items-center gap-4 text-[10px] text-slate-400 font-mono">
               <span>
-                <span className="text-white/35">H</span>{' '}
+                <span className="text-slate-500">H</span>{' '}
                 {isHome ? match.homeHits : match.awayHits}-{isHome ? match.awayHits : match.homeHits}
               </span>
               <span>
-                <span className="text-white/35">E</span>{' '}
+                <span className="text-slate-500">E</span>{' '}
                 {isHome ? (match.homeErrors || 0) : (match.awayErrors || 0)}-{isHome ? (match.awayErrors || 0) : (match.homeErrors || 0)}
               </span>
             </div>
             {won && (
-              <span className="ml-auto text-[9px] font-bold uppercase tracking-widest text-[#C9A84C]/40">
+              <span className="ml-auto text-[9px] font-bold uppercase tracking-widest text-[#C41E3A]/40">
                 W
               </span>
             )}
@@ -391,48 +388,48 @@ function CalendarioSkeleton() {
       {/* Record skeleton */}
       <div className="glass-card rounded-2xl p-4">
         <div className="flex items-center gap-3">
-          <Skeleton className="h-10 w-14 rounded-lg bg-white/5" />
-          <Skeleton className="h-10 w-14 rounded-lg bg-white/5" />
-          <div className="w-px h-8 bg-white/5" />
-          <Skeleton className="h-8 w-12 rounded bg-white/5" />
+          <Skeleton className="h-10 w-14 rounded-lg bg-slate-200" />
+          <Skeleton className="h-10 w-14 rounded-lg bg-slate-200" />
+          <div className="w-px h-8 bg-slate-200" />
+          <Skeleton className="h-8 w-12 rounded bg-slate-200" />
         </div>
       </div>
 
       {/* Round pills skeleton */}
       <div className="flex gap-2 px-1">
         {Array.from({ length: 5 }).map((_, i) => (
-          <Skeleton key={i} className="h-7 w-14 rounded-full bg-white/5" />
+          <Skeleton key={i} className="h-7 w-14 rounded-full bg-slate-200" />
         ))}
       </div>
 
       {/* Header skeleton */}
       <div className="flex items-center justify-between px-1">
-        <Skeleton className="h-4 w-28 rounded bg-white/5" />
-        <Skeleton className="h-8 w-8 rounded-xl bg-white/5" />
+        <Skeleton className="h-4 w-28 rounded bg-slate-200" />
+        <Skeleton className="h-8 w-8 rounded-xl bg-slate-200" />
       </div>
 
       {/* Match card skeletons */}
       {Array.from({ length: 3 }).map((_, i) => (
-        <div key={i} className="glass-card rounded-2xl overflow-hidden border-l-2 border-l-[#C9A84C]/30">
-          <div className="px-4 py-2 bg-white/[0.02] border-b border-white/[0.04]">
+        <div key={i} className="glass-card rounded-2xl overflow-hidden border-l-2 border-l-[#C41E3A]/30">
+          <div className="px-4 py-2 bg-slate-50 border-b border-slate-100">
             <div className="flex items-center justify-between">
-              <Skeleton className="h-4 w-20 rounded bg-white/5" />
-              <Skeleton className="h-3 w-24 rounded bg-white/5" />
+              <Skeleton className="h-4 w-20 rounded bg-slate-200" />
+              <Skeleton className="h-3 w-24 rounded bg-slate-200" />
             </div>
           </div>
           <div className="px-4 py-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <Skeleton className="h-9 w-9 rounded-full bg-white/5" />
+                <Skeleton className="h-9 w-9 rounded-full bg-slate-200" />
                 <div className="space-y-1.5">
-                  <Skeleton className="h-4 w-24 rounded bg-white/5" />
-                  <Skeleton className="h-2.5 w-16 rounded bg-white/5" />
+                  <Skeleton className="h-4 w-24 rounded bg-slate-200" />
+                  <Skeleton className="h-2.5 w-16 rounded bg-slate-200" />
                 </div>
               </div>
               <div className="flex items-center gap-1.5">
-                <Skeleton className="h-11 w-11 rounded-lg bg-white/5" />
-                <Skeleton className="h-3 w-2 rounded bg-white/5" />
-                <Skeleton className="h-11 w-11 rounded-lg bg-white/5" />
+                <Skeleton className="h-11 w-11 rounded-lg bg-slate-200" />
+                <Skeleton className="h-3 w-2 rounded bg-slate-200" />
+                <Skeleton className="h-11 w-11 rounded-lg bg-slate-200" />
               </div>
             </div>
           </div>
