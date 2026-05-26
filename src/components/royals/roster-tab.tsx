@@ -194,12 +194,12 @@ function PositionGroup({ title, icon, players, onSelect }: { title: string; icon
                   <Image
                     src={player.photo}
                     alt={`${player.firstName} ${player.lastName}`}
-                    width={72}
-                    height={72}
-                    className="w-[72px] h-[72px] rounded-full object-cover ring-3 ring-[#C41E3A]/20 group-hover:ring-[#C41E3A]/50 transition-all duration-300"
+                    width={94}
+                    height={94}
+                    className="w-[94px] h-[94px] rounded-full object-cover ring-3 ring-[#C41E3A]/20 group-hover:ring-[#C41E3A]/50 transition-all duration-300"
                   />
                 ) : (
-                  <div className="w-[72px] h-[72px] rounded-full flex items-center justify-center text-[#C41E3A] text-xl font-bold ring-3 ring-[#C41E3A]/20 group-hover:ring-[#C41E3A]/50 transition-all duration-300 bg-gradient-to-br from-slate-50 to-slate-100">
+                  <div className="w-[94px] h-[94px] rounded-full flex items-center justify-center text-[#C41E3A] text-2xl font-bold ring-3 ring-[#C41E3A]/20 group-hover:ring-[#C41E3A]/50 transition-all duration-300 bg-gradient-to-br from-slate-50 to-slate-100">
                     {player.number || player.firstName.charAt(0)}
                   </div>
                 )}
@@ -391,7 +391,7 @@ function RosterSkeleton() {
         {Array.from({ length: 6 }).map((_, i) => (
           <div key={i} className="glass-card rounded-xl bg-white">
             <div className="p-3 flex flex-col items-center text-center">
-              <Skeleton className="h-[72px] w-[72px] rounded-full bg-slate-200 mb-2" />
+              <Skeleton className="h-[94px] w-[94px] rounded-full bg-slate-200 mb-2" />
               <Skeleton className="h-4 w-20 bg-slate-200 mb-1" />
               <Skeleton className="h-4 w-16 bg-slate-200" />
               <Skeleton className="h-3 w-14 bg-slate-200 mt-1" />
