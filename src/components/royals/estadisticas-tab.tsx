@@ -1,16 +1,22 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
-import { fetchTeamDetail, type PlayerData } from '@/lib/api'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { fetchTeamDetail, updateCareerStats, type PlayerData, BATTER_EVENT_TYPES, PITCHER_EVENT_TYPES } from '@/lib/api'
 import { ROYALS_TEAM_ID } from '@/lib/store'
+import { useAuth } from '@/lib/auth-context'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import {
   BarChart3, Flame, Target, Zap, Shield, TrendingUp,
   Swords, Eye, Sparkles, ChevronDown, ChevronUp,
-  CircleDot, Award, Activity, Users, Circle
+  CircleDot, Award, Activity, Users, Circle,
+  Pencil, Save, Loader2, X, Plus, Minus
 } from 'lucide-react'
 import { useState } from 'react'
 import Image from 'next/image'
+import { toast } from 'sonner'
 
 // Check if player is primarily a pitcher
 function isPitcher(posString: string): boolean {
@@ -32,6 +38,8 @@ export default function EstadisticasTab() {
     queryKey: ['team', ROYALS_TEAM_ID],
     queryFn: () => fetchTeamDetail(ROYALS_TEAM_ID),
   })
+  const { isAdmin } = useAuth()
+  const [editingPlayer, setEditingPlayer] = useState<PlayerData | null>(null)
 
   if (isLoading) return <EstadisticasSkeleton />
   if (error) return <div className="p-4 text-center text-slate-400">Error al cargar estadísticas</div>
@@ -75,9 +83,17 @@ export default function EstadisticasTab() {
             <p className="text-[10px] text-slate-400 -mt-0.5 font-medium tracking-wider uppercase">De por vida · Temporada 2026</p>
           </div>
         </div>
-        <div className="glass-card-gold rounded-full px-3 py-1 flex items-center gap-1.5">
-          <Activity className="h-3 w-3 text-[#C41E3A]" />
-          <span className="text-xs font-bold text-[#C41E3A]">{s.played} JJ</span>
+        <div className="flex items-center gap-2">
+          {isAdmin && (
+            <div className="glass-card-gold rounded-full px-3 py-1 flex items-center gap-1.5">
+              <Pencil className="h-3 w-3 text-[#C41E3A]" />
+              <span className="text-[10px] font-bold text-[#C41E3A]">EDITAR</span>
+            </div>
+          )}
+          <div className="glass-card-gold rounded-full px-3 py-1 flex items-center gap-1.5">
+            <Activity className="h-3 w-3 text-[#C41E3A]" />
+            <span className="text-xs font-bold text-[#C41E3A]">{s.played} JJ</span>
+          </div>
         </div>
       </div>
 
@@ -289,6 +305,8 @@ export default function EstadisticasTab() {
                   index={index}
                   value={`${player.avg.toFixed(3).replace(/^0/, '')}`}
                   subtext={`${player.hits}H ${player.homeRuns}HR ${player.rbi}RBI`}
+                  isAdmin={isAdmin}
+                  onEdit={isAdmin ? () => setEditingPlayer(player) : undefined}
                 />
               ))}
             </StatCategoryCard>
@@ -306,6 +324,8 @@ export default function EstadisticasTab() {
                   index={index}
                   value={`${player.homeRuns}`}
                   subtext={`${player.rbi} RBI · ${player.avg.toFixed(3).replace(/^0/, '')} AVG`}
+                  isAdmin={isAdmin}
+                  onEdit={isAdmin ? () => setEditingPlayer(player) : undefined}
                 />
               ))}
             </StatCategoryCard>
@@ -323,6 +343,8 @@ export default function EstadisticasTab() {
                   index={index}
                   value={`${player.rbi}`}
                   subtext={`${player.homeRuns} HR · ${player.avg.toFixed(3).replace(/^0/, '')} AVG`}
+                  isAdmin={isAdmin}
+                  onEdit={isAdmin ? () => setEditingPlayer(player) : undefined}
                 />
               ))}
             </StatCategoryCard>
@@ -340,6 +362,8 @@ export default function EstadisticasTab() {
                   index={index}
                   value={`${player.hits}`}
                   subtext={`${player.avg.toFixed(3).replace(/^0/, '')} AVG · ${player.doubles} 2B · ${player.triples} 3B`}
+                  isAdmin={isAdmin}
+                  onEdit={isAdmin ? () => setEditingPlayer(player) : undefined}
                 />
               ))}
             </StatCategoryCard>
@@ -357,6 +381,8 @@ export default function EstadisticasTab() {
                   index={index}
                   value={`${player.stolenBases}`}
                   subtext={`${player.avg.toFixed(3).replace(/^0/, '')} AVG`}
+                  isAdmin={isAdmin}
+                  onEdit={isAdmin ? () => setEditingPlayer(player) : undefined}
                 />
               ))}
             </StatCategoryCard>
@@ -381,6 +407,8 @@ export default function EstadisticasTab() {
                   index={index}
                   value={`${player.era.toFixed(2)}`}
                   subtext={`${player.inningsPitched} IP · ${player.pitcherStrikeouts} K`}
+                  isAdmin={isAdmin}
+                  onEdit={isAdmin ? () => setEditingPlayer(player) : undefined}
                 />
               ))}
             </StatCategoryCard>
@@ -398,6 +426,8 @@ export default function EstadisticasTab() {
                   index={index}
                   value={`${player.pitcherStrikeouts}`}
                   subtext={`${player.era.toFixed(2)} ERA · ${player.inningsPitched} IP`}
+                  isAdmin={isAdmin}
+                  onEdit={isAdmin ? () => setEditingPlayer(player) : undefined}
                 />
               ))}
             </StatCategoryCard>
@@ -415,6 +445,8 @@ export default function EstadisticasTab() {
                   index={index}
                   value={`${player.saves}`}
                   subtext={`${player.era.toFixed(2)} ERA`}
+                  isAdmin={isAdmin}
+                  onEdit={isAdmin ? () => setEditingPlayer(player) : undefined}
                 />
               ))}
             </StatCategoryCard>
@@ -425,7 +457,15 @@ export default function EstadisticasTab() {
       {/* ════════════════════════════════════════════
           ROSTER COMPLETO - All players career stats
           ════════════════════════════════════════════ */}
-      <FullRosterStats players={players} />
+      <FullRosterStats players={players} isAdmin={isAdmin} onEditPlayer={setEditingPlayer} />
+
+      {/* ════════════════════════════════════════════
+          EDIT CAREER STATS DIALOG
+          ════════════════════════════════════════════ */}
+      <EditCareerStatsDialog
+        player={editingPlayer}
+        onClose={() => setEditingPlayer(null)}
+      />
 
     </div>
   )
@@ -496,11 +536,13 @@ function StatCategoryCard({ icon, title, children }: {
   )
 }
 
-function PlayerStatRow({ player, index, value, subtext }: {
+function PlayerStatRow({ player, index, value, subtext, isAdmin, onEdit }: {
   player: PlayerData
   index: number
   value: string
   subtext: string
+  isAdmin?: boolean
+  onEdit?: () => void
 }) {
   const rankStyles: Record<number, { bg: string; ring: string; text: string }> = {
     0: { bg: 'linear-gradient(135deg, #E8D48B, #C9A84C)', ring: 'ring-[#C9A84C]/50', text: '#0f1f35' },
@@ -551,10 +593,21 @@ function PlayerStatRow({ player, index, value, subtext }: {
       </div>
 
       {/* Value badge */}
-      <div
-        className="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold tracking-wide bg-white border border-[#C41E3A]/15 text-[#C41E3A]"
-      >
-        {value}
+      <div className="flex items-center gap-1.5">
+        <div
+          className="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold tracking-wide bg-white border border-[#C41E3A]/15 text-[#C41E3A]"
+        >
+          {value}
+        </div>
+        {isAdmin && onEdit && (
+          <button
+            onClick={onEdit}
+            className="shrink-0 w-7 h-7 rounded-lg bg-[#C41E3A]/8 border border-[#C41E3A]/15 flex items-center justify-center text-[#C41E3A]/60 hover:bg-[#C41E3A]/15 hover:text-[#C41E3A] transition-colors"
+            title="Editar estadísticas"
+          >
+            <Pencil className="h-3 w-3" />
+          </button>
+        )}
       </div>
     </div>
   )
@@ -562,7 +615,7 @@ function PlayerStatRow({ player, index, value, subtext }: {
 
 /* ──────────────────────────── Full Roster Stats Table ──────────────────────────── */
 
-function FullRosterStats({ players }: { players: PlayerData[] }) {
+function FullRosterStats({ players, isAdmin, onEditPlayer }: { players: PlayerData[]; isAdmin: boolean; onEditPlayer: (p: PlayerData) => void }) {
   const [expanded, setExpanded] = useState(false)
   const [filter, setFilter] = useState<'all' | 'batters' | 'pitchers'>('all')
 
@@ -602,7 +655,7 @@ function FullRosterStats({ players }: { players: PlayerData[] }) {
           {displayPlayers.map(player => (
             <div
               key={player.id}
-              className="flex items-center justify-between py-2 px-2 rounded-lg hover:bg-slate-50 transition-colors"
+              className="flex items-center justify-between py-2 px-2 rounded-lg hover:bg-slate-50 transition-colors group"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 {/* Number */}
@@ -616,15 +669,26 @@ function FullRosterStats({ players }: { players: PlayerData[] }) {
                   <p className="text-[9px] text-slate-400 truncate">{getPositionLabel(player.position)}</p>
                 </div>
               </div>
-              <div className="text-right shrink-0 ml-2">
-                {player.hasStats ? (
-                  isPitcher(player.position) ? (
-                    <p className="text-xs font-bold text-[#C41E3A] tabular-nums">{player.era.toFixed(2)} ERA</p>
+              <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                <div className="text-right">
+                  {player.hasStats ? (
+                    isPitcher(player.position) ? (
+                      <p className="text-xs font-bold text-[#C41E3A] tabular-nums">{player.era.toFixed(2)} ERA</p>
+                    ) : (
+                      <p className="text-xs font-bold text-[#C41E3A] tabular-nums">{player.avg.toFixed(3).replace(/^0/, '')} AVG</p>
+                    )
                   ) : (
-                    <p className="text-xs font-bold text-[#C41E3A] tabular-nums">{player.avg.toFixed(3).replace(/^0/, '')} AVG</p>
-                  )
-                ) : (
-                  <p className="text-[10px] text-slate-300 italic">Sin stats</p>
+                    <p className="text-[10px] text-slate-300 italic">Sin stats</p>
+                  )}
+                </div>
+                {isAdmin && (
+                  <button
+                    onClick={() => onEditPlayer(player)}
+                    className="w-6 h-6 rounded-md bg-[#C41E3A]/8 border border-[#C41E3A]/15 flex items-center justify-center text-[#C41E3A]/50 hover:bg-[#C41E3A]/15 hover:text-[#C41E3A] transition-colors opacity-0 group-hover:opacity-100"
+                    title="Editar estadísticas"
+                  >
+                    <Pencil className="h-2.5 w-2.5" />
+                  </button>
                 )}
               </div>
             </div>
@@ -651,6 +715,340 @@ function FullRosterStats({ players }: { players: PlayerData[] }) {
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+/* ──────────────────────────── Edit Career Stats Dialog ──────────────────────────── */
+
+function EditCareerStatsDialog({ player, onClose }: { player: PlayerData | null; onClose: () => void }) {
+  const queryClient = useQueryClient()
+
+  // Build initial stats from player data - this is a factory function, not an effect
+  const buildInitialStats = (p: PlayerData): Record<string, number> => {
+    const isP = isPitcher(p.position)
+    if (isP) {
+      return {
+        IP: Math.round(p.inningsPitched * 3), // Convert to thirds
+        K: p.pitcherStrikeouts || 0,
+        H_ALLOWED: 0,
+        R_ALLOWED: 0,
+        ER: 0,
+        BB_ALLOWED: 0,
+        HR_ALLOWED: 0,
+        W: p.completeGames || 0,
+        L: 0,
+        SV: p.saves || 0,
+        // Also include batter stats for two-way players
+        AB: p.atBats || 0,
+        H: p.hits || 0,
+        '2B': p.doubles || 0,
+        '3B': p.triples || 0,
+        HR: p.homeRuns || 0,
+        RBI: p.rbi || 0,
+        R: 0,
+        BB: p.walks || 0,
+        SO: p.strikeouts || 0,
+        SB: p.stolenBases || 0,
+        HBP: 0,
+        SF: 0,
+      }
+    }
+    return {
+      AB: p.atBats || 0,
+      H: p.hits || 0,
+      '2B': p.doubles || 0,
+      '3B': p.triples || 0,
+      HR: p.homeRuns || 0,
+      RBI: p.rbi || 0,
+      R: 0,
+      BB: p.walks || 0,
+      SO: p.strikeouts || 0,
+      SB: p.stolenBases || 0,
+      HBP: 0,
+      SF: 0,
+    }
+  }
+
+  // Use a key-based approach to reset state when player changes
+  const dialogKey = player?.id || 'empty'
+
+  return (
+    <EditCareerStatsDialogInner
+      key={dialogKey}
+      player={player}
+      onClose={onClose}
+      initialStats={player ? buildInitialStats(player) : {}}
+    />
+  )
+}
+
+function EditCareerStatsDialogInner({ player, onClose, initialStats }: {
+  player: PlayerData | null
+  onClose: () => void
+  initialStats: Record<string, number>
+}) {
+  const queryClient = useQueryClient()
+  const [stats, setStats] = useState<Record<string, number>>(initialStats)
+
+  // Initialize stats when player changes
+  const isOpen = player !== null
+
+  // When dialog closes
+  const handleOpenChange = (open: boolean) => {
+    if (!open) {
+      onClose()
+    }
+  }
+
+  const saveMutation = useMutation({
+    mutationFn: () => {
+      if (!player) throw new Error('No player selected')
+      return updateCareerStats({
+        player_id: player.id,
+        stats,
+      })
+    },
+    onSuccess: (data) => {
+      toast.success(data.message || 'Estadísticas actualizadas')
+      queryClient.invalidateQueries({ queryKey: ['team'] })
+      queryClient.invalidateQueries({ queryKey: ['stats'] })
+      queryClient.invalidateQueries({ queryKey: ['league'] })
+      onClose()
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Error al actualizar estadísticas')
+    },
+  })
+
+  const updateStat = (key: string, value: number) => {
+    setStats(prev => ({ ...prev, [key]: Math.max(0, value) }))
+  }
+
+  const incrementStat = (key: string) => {
+    updateStat(key, (stats[key] || 0) + 1)
+  }
+
+  const decrementStat = (key: string) => {
+    const current = stats[key] || 0
+    if (current > 0) updateStat(key, current - 1)
+  }
+
+  if (!player) return null
+
+  const isP = isPitcher(player.position)
+
+  return (
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+      <DialogContent className="bg-white border border-[#C41E3A]/15 text-slate-900 max-w-sm max-h-[85vh] overflow-y-auto custom-scrollbar">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #C41E3A, #8B0000)' }}>
+              <Pencil className="h-5 w-5 text-white" />
+            </div>
+            <div>
+              <p className="text-base font-bold">Editar Estadísticas</p>
+              <p className="text-[10px] text-slate-400 font-normal">
+                {player.firstName} {player.lastName} · #{player.number || '-'}
+              </p>
+            </div>
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4 mt-2">
+          {/* Player info badge */}
+          <div className="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <span className="w-8 h-8 rounded-lg bg-[#C41E3A]/10 flex items-center justify-center text-[11px] font-black text-[#C41E3A]">
+              {player.number || '#'}
+            </span>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-slate-800 truncate">{player.firstName} {player.lastName}</p>
+              <p className="text-[9px] text-slate-400 uppercase tracking-wider">{isP ? 'Lanzador' : getPositionLabel(player.position)}</p>
+            </div>
+            <div className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase ${isP ? 'bg-blue-50 text-blue-600 border border-blue-200' : 'bg-[#C41E3A]/10 text-[#C41E3A] border border-[#C41E3A]/15'}`}>
+              {isP ? 'P' : 'BAT'}
+            </div>
+          </div>
+
+          {/* Batter stats section */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Swords className="h-3.5 w-3.5 text-[#C41E3A]" />
+              <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#C41E3A]">Estadísticas de Bateo</span>
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {BATTER_EVENT_TYPES.map(et => (
+                <div key={et.key} className="flex flex-col items-center p-2 rounded-lg bg-slate-50 border border-slate-100">
+                  <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">{et.label}</span>
+                  <span className="text-base font-black text-slate-800 tabular-nums">{stats[et.key] || 0}</span>
+                  <div className="flex items-center gap-0.5 mt-1">
+                    <button
+                      onClick={() => decrementStat(et.key)}
+                      className="w-5 h-5 rounded-md bg-white border border-slate-200 flex items-center justify-center text-slate-400 hover:text-red-500 hover:border-red-200 transition-colors"
+                    >
+                      <Minus className="h-2.5 w-2.5" />
+                    </button>
+                    <button
+                      onClick={() => incrementStat(et.key)}
+                      className="w-5 h-5 rounded-md bg-[#C41E3A]/10 border border-[#C41E3A]/20 flex items-center justify-center text-[#C41E3A] hover:bg-[#C41E3A]/20 transition-colors"
+                    >
+                      <Plus className="h-2.5 w-2.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {/* Direct value inputs for batter stats */}
+            <div className="space-y-1.5 pt-1">
+              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Valores exactos</p>
+              <div className="grid grid-cols-3 gap-1.5">
+                {BATTER_EVENT_TYPES.map(et => (
+                  <div key={et.key} className="flex items-center gap-1">
+                    <label className="text-[9px] font-bold text-slate-400 w-6 shrink-0">{et.label}</label>
+                    <Input
+                      type="number"
+                      min="0"
+                      value={stats[et.key] || 0}
+                      onChange={(e) => updateStat(et.key, parseInt(e.target.value) || 0)}
+                      className="h-6 text-[11px] text-center font-bold px-1 py-0"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Pitcher stats section */}
+          {isP && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <Circle className="h-3.5 w-3.5 text-[#C41E3A]" />
+                <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#C41E3A]">Estadísticas de Pitcheo</span>
+              </div>
+              <div className="grid grid-cols-4 gap-1.5">
+                {PITCHER_EVENT_TYPES.map(et => (
+                  <div key={et.key} className="flex flex-col items-center p-2 rounded-lg bg-blue-50/50 border border-blue-100">
+                    <span className="text-[8px] font-bold text-blue-400 uppercase tracking-wider mb-0.5">{et.label}</span>
+                    <span className="text-base font-black text-slate-800 tabular-nums">{stats[et.key] || 0}</span>
+                    <div className="flex items-center gap-0.5 mt-1">
+                      <button
+                        onClick={() => decrementStat(et.key)}
+                        className="w-5 h-5 rounded-md bg-white border border-slate-200 flex items-center justify-center text-slate-400 hover:text-red-500 hover:border-red-200 transition-colors"
+                      >
+                        <Minus className="h-2.5 w-2.5" />
+                      </button>
+                      <button
+                        onClick={() => incrementStat(et.key)}
+                        className="w-5 h-5 rounded-md bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-600 hover:bg-blue-500/20 transition-colors"
+                      >
+                        <Plus className="h-2.5 w-2.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {/* Direct value inputs for pitcher stats */}
+              <div className="space-y-1.5 pt-1">
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Valores exactos</p>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {PITCHER_EVENT_TYPES.map(et => (
+                    <div key={et.key} className="flex items-center gap-1">
+                      <label className="text-[9px] font-bold text-slate-400 w-6 shrink-0">{et.label}</label>
+                      <Input
+                        type="number"
+                        min="0"
+                        value={stats[et.key] || 0}
+                        onChange={(e) => updateStat(et.key, parseInt(e.target.value) || 0)}
+                        className="h-6 text-[11px] text-center font-bold px-1 py-0"
+                      />
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[9px] text-slate-400 mt-1">IP = tercios de entrada (5.1 IP = 16 tercios)</p>
+              </div>
+            </div>
+          )}
+
+          {/* Computed stats preview */}
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-2">Vista previa calculada</p>
+            <div className="grid grid-cols-3 gap-2">
+              {(() => {
+                const ab = stats['AB'] || 0
+                const h = stats['H'] || 0
+                const doubles = stats['2B'] || 0
+                const triples = stats['3B'] || 0
+                const hr = stats['HR'] || 0
+                const bb = stats['BB'] || 0
+                const hbp = stats['HBP'] || 0
+                const sf = stats['SF'] || 0
+                const singles = Math.max(0, h - doubles - triples - hr)
+                const totalBases = singles + doubles * 2 + triples * 3 + hr * 4
+                const avg = ab > 0 ? (h / ab).toFixed(3).replace(/^0/, '') : '—'
+                const slg = ab > 0 ? (totalBases / ab).toFixed(3).replace(/^0/, '') : '—'
+                const obp = (ab + bb + hbp + sf) > 0 ? ((h + bb + hbp) / (ab + bb + hbp + sf)).toFixed(3).replace(/^0/, '') : '—'
+                const ops = (ab > 0 || (ab + bb + hbp + sf) > 0) ? (parseFloat(obp === '—' ? '0' : obp) + parseFloat(slg === '—' ? '0' : slg)).toFixed(3).replace(/^0/, '') : '—'
+
+                const ip = stats['IP'] || 0
+                const er = stats['ER'] || 0
+                const hAllowed = stats['H_ALLOWED'] || 0
+                const bbAllowed = stats['BB_ALLOWED'] || 0
+                const ipDec = ip / 3
+                const era = ipDec > 0 ? ((er * 9) / ipDec).toFixed(2) : '—'
+                const whip = ipDec > 0 ? ((hAllowed + bbAllowed) / ipDec).toFixed(2) : '—'
+
+                return (
+                  <>
+                    <ComputedStat label="AVG" value={avg} />
+                    <ComputedStat label="OBP" value={obp} />
+                    <ComputedStat label="SLG" value={slg} />
+                    <ComputedStat label="OPS" value={ops} />
+                    {isP && <ComputedStat label="ERA" value={era} />}
+                    {isP && <ComputedStat label="WHIP" value={whip} />}
+                    {isP && <ComputedStat label="IP" value={ipDec > 0 ? ipDec.toFixed(1) : '—'} />}
+                  </>
+                )
+              })()}
+            </div>
+          </div>
+
+          {/* Save button */}
+          <div className="flex items-center gap-2">
+            <Button
+              onClick={() => saveMutation.mutate()}
+              disabled={saveMutation.isPending}
+              className="flex-1 h-11 text-sm font-bold bg-[#C41E3A] hover:bg-[#8B0000] text-white"
+            >
+              {saveMutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <Save className="h-4 w-4 mr-2" />
+              )}
+              Guardar Cambios
+            </Button>
+            <Button
+              variant="outline"
+              onClick={onClose}
+              className="h-11 px-4 border-slate-200 text-slate-500"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+
+          <p className="text-[9px] text-slate-400 text-center">
+            Los cambios reemplazan las estadísticas de por vida del jugador
+          </p>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function ComputedStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="text-center">
+      <p className="text-sm font-black text-[#C41E3A] tabular-nums">{value}</p>
+      <p className="text-[8px] text-slate-400 font-bold uppercase tracking-wider">{label}</p>
     </div>
   )
 }

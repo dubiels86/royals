@@ -74,13 +74,22 @@ export default function Home() {
                   <span className="text-[9px] font-bold text-white tracking-wider">2026</span>
                 </div>
                 {isAdmin ? (
-                  <button
-                    onClick={() => setActiveTab('admin')}
-                    className="w-8 h-8 rounded-full flex items-center justify-center bg-white/20 hover:bg-white/30 transition-colors"
-                    title="Panel Admin"
-                  >
-                    <Shield className="h-4 w-4 text-white" />
-                  </button>
+                  <>
+                    <button
+                      onClick={() => setActiveTab('admin')}
+                      className="w-8 h-8 rounded-full flex items-center justify-center bg-white/20 hover:bg-white/30 transition-colors"
+                      title="Panel Admin"
+                    >
+                      <Shield className="h-4 w-4 text-white" />
+                    </button>
+                    <button
+                      onClick={logout}
+                      className="w-8 h-8 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 transition-colors"
+                      title="Cerrar sesión"
+                    >
+                      <LogOut className="h-3.5 w-3.5 text-white/70" />
+                    </button>
+                  </>
                 ) : (
                   <LoginDialog />
                 )}

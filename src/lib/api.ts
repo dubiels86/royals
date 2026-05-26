@@ -403,3 +403,25 @@ export async function updateGame(id: string, data: UpdateGameInput): Promise<any
   }
   return res.json()
 }
+
+// ============================================
+// Career Stats Management
+// ============================================
+
+export interface UpdateCareerStatsInput {
+  player_id: string
+  stats: Record<string, number>
+}
+
+export async function updateCareerStats(data: UpdateCareerStatsInput): Promise<{ success: boolean; message: string; eventsCount: number }> {
+  const res = await fetch('/api/career-stats', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Error al actualizar estadísticas' }))
+    throw new Error(err.error || 'Error al actualizar estadísticas')
+  }
+  return res.json()
+}
