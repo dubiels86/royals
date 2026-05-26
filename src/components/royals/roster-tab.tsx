@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { fetchTeamDetail, type PlayerData } from '@/lib/api'
-import { ROYALS_TEAM_ID, ROYALS_COLOR } from '@/lib/store'
+import { ROYALS_TEAM_ID } from '@/lib/store'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -178,77 +178,75 @@ function PositionGroup({ title, icon, players, onSelect }: { title: string; icon
         </div>
       </div>
 
-      {/* Player Cards */}
-      <div className="space-y-2">
+      {/* Player Cards - 2 Column Grid */}
+      <div className="grid grid-cols-2 gap-2">
         {players.map((player, idx) => (
           <div
             key={player.id}
             onClick={() => onSelect(player)}
-            className="glass-card rounded-xl cursor-pointer border-l-2 border-l-[#C41E3A]/30 hover:border-l-[#C41E3A]/60 hover:gold-glow transition-all duration-300 group bg-white"
+            className="glass-card rounded-xl cursor-pointer hover:border-[#C41E3A]/30 hover:gold-glow transition-all duration-300 group bg-white overflow-hidden"
             style={{ animationDelay: `${idx * 0.05}s` }}
           >
-            <div className="p-3 flex items-center gap-3">
-              {/* Player Photo / Avatar */}
-              <div className="relative flex-shrink-0">
+            <div className="p-3 flex flex-col items-center text-center">
+              {/* Player Photo / Avatar - Large */}
+              <div className="relative flex-shrink-0 mb-2">
                 {player.photo ? (
                   <Image
                     src={player.photo}
                     alt={`${player.firstName} ${player.lastName}`}
-                    width={44}
-                    height={44}
-                    className="w-11 h-11 rounded-full object-cover ring-2 ring-[#C41E3A]/30 group-hover:ring-[#C41E3A]/60 transition-all duration-300"
+                    width={72}
+                    height={72}
+                    className="w-[72px] h-[72px] rounded-full object-cover ring-3 ring-[#C41E3A]/20 group-hover:ring-[#C41E3A]/50 transition-all duration-300"
                   />
                 ) : (
-                  <div className="w-11 h-11 rounded-full flex items-center justify-center text-[#C41E3A] text-sm font-bold ring-2 ring-[#C41E3A]/30 group-hover:ring-[#C41E3A]/60 transition-all duration-300 bg-gradient-to-br from-slate-50 to-slate-100">
+                  <div className="w-[72px] h-[72px] rounded-full flex items-center justify-center text-[#C41E3A] text-xl font-bold ring-3 ring-[#C41E3A]/20 group-hover:ring-[#C41E3A]/50 transition-all duration-300 bg-gradient-to-br from-slate-50 to-slate-100">
                     {player.number || player.firstName.charAt(0)}
                   </div>
                 )}
                 {/* Number badge */}
                 {player.number && (
-                  <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#C41E3A] flex items-center justify-center shadow-lg shadow-[#C41E3A]/20">
-                    <span className="text-[9px] font-black text-white">{player.number}</span>
+                  <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#C41E3A] flex items-center justify-center shadow-lg shadow-[#C41E3A]/25">
+                    <span className="text-[10px] font-black text-white">{player.number}</span>
                   </div>
                 )}
               </div>
 
-              {/* Player Info */}
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <p className="text-sm font-semibold text-slate-800 truncate group-hover:text-slate-900 transition-colors">
-                    {player.firstName} {player.lastName}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className="text-[10px] font-medium text-[#C41E3A]/60 tracking-wide">
-                    {getPositionLabel(player.position)}
-                  </span>
-                  <span className="text-[6px] text-slate-300">●</span>
-                  <span className="text-[10px] text-slate-400">
-                    {player.batHand === 'L' ? 'Z' : player.batHand === 'S' ? 'A' : 'D'} / {player.throwHand === 'L' ? 'Z' : 'D'}
-                  </span>
-                </div>
+              {/* Player Name */}
+              <div className="w-full min-w-0">
+                <p className="text-sm font-semibold text-slate-800 truncate group-hover:text-[#C41E3A] transition-colors leading-tight">
+                  {player.firstName}
+                </p>
+                <p className="text-sm font-semibold text-slate-800 truncate group-hover:text-[#C41E3A] transition-colors leading-tight">
+                  {player.lastName}
+                </p>
               </div>
 
-              {/* Quick Stats */}
-              <div className="text-right flex-shrink-0">
+              {/* Position */}
+              <div className="mt-1">
+                <span className="text-[10px] font-medium text-[#C41E3A]/60 tracking-wide">
+                  {getPositionLabel(player.position)}
+                </span>
+              </div>
+
+              {/* Quick Stats - compact */}
+              <div className="mt-1.5 w-full">
                 {isPitcher(player.position) ? (
                   player.hasStats ? (
-                    <div className="space-y-0.5">
-                      <p className="text-sm font-bold text-[#C41E3A] tabular-nums">{player.era.toFixed(2)}<span className="text-[9px] font-medium text-[#C41E3A]/50 ml-0.5">ERA</span></p>
-                      <p className="text-[10px] text-slate-400 tabular-nums">{player.pitcherStrikeouts}<span className="text-[8px] ml-0.5">K</span></p>
+                    <div className="flex items-center justify-center gap-2">
+                      <span className="text-xs font-bold text-[#C41E3A] tabular-nums">{player.era.toFixed(2)}</span>
+                      <span className="text-[8px] text-[#C41E3A]/50 font-medium">ERA</span>
                     </div>
-                  ) : (
-                    <p className="text-[10px] text-slate-300 italic">—</p>
-                  )
+                  ) : null
                 ) : (
                   player.hasStats ? (
-                    <div className="space-y-0.5">
-                      <p className="text-sm font-bold text-[#C41E3A] tabular-nums">{player.avg.toFixed(3).replace(/^0/, '')}<span className="text-[9px] font-medium text-[#C41E3A]/50 ml-0.5">AVG</span></p>
-                      <p className="text-[10px] text-slate-400 tabular-nums">{player.homeRuns}<span className="text-[8px]">HR</span> · {player.rbi}<span className="text-[8px]">RBI</span></p>
+                    <div className="flex items-center justify-center gap-2">
+                      <span className="text-xs font-bold text-[#C41E3A] tabular-nums">{player.avg.toFixed(3).replace(/^0/, '')}</span>
+                      <span className="text-[8px] text-[#C41E3A]/50 font-medium">AVG</span>
+                      <span className="text-slate-200">|</span>
+                      <span className="text-xs font-bold text-slate-600 tabular-nums">{player.homeRuns}</span>
+                      <span className="text-[8px] text-slate-400 font-medium">HR</span>
                     </div>
-                  ) : (
-                    <p className="text-[10px] text-slate-300 italic">—</p>
-                  )
+                  ) : null
                 )}
               </div>
             </div>
@@ -272,18 +270,18 @@ function PlayerDetail({ player }: { player: PlayerData }) {
               <Image
                 src={player.photo}
                 alt={player.firstName}
-                width={56}
-                height={56}
-                className="w-14 h-14 rounded-full object-cover ring-2 ring-[#C41E3A]/40"
+                width={64}
+                height={64}
+                className="w-16 h-16 rounded-full object-cover ring-2 ring-[#C41E3A]/40"
               />
             ) : (
-              <div className="w-14 h-14 rounded-full flex items-center justify-center text-[#C41E3A] text-xl font-bold ring-2 ring-[#C41E3A]/40 bg-gradient-to-br from-slate-50 to-slate-100">
+              <div className="w-16 h-16 rounded-full flex items-center justify-center text-[#C41E3A] text-2xl font-bold ring-2 ring-[#C41E3A]/40 bg-gradient-to-br from-slate-50 to-slate-100">
                 {player.number || player.firstName.charAt(0)}
               </div>
             )}
             {player.number && (
-              <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#C41E3A] flex items-center justify-center shadow-lg shadow-[#C41E3A]/30">
-                <span className="text-[10px] font-black text-white">{player.number}</span>
+              <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#C41E3A] flex items-center justify-center shadow-lg shadow-[#C41E3A]/30">
+                <span className="text-[11px] font-black text-white">{player.number}</span>
               </div>
             )}
           </div>
@@ -388,22 +386,19 @@ function RosterSkeleton() {
       {/* Search skeleton */}
       <Skeleton className="h-10 w-full rounded-xl bg-slate-200" />
 
-      {/* Player card skeletons */}
-      {Array.from({ length: 5 }).map((_, i) => (
-        <div key={i} className="glass-card rounded-xl border-l-2 border-l-[#C41E3A]/10 bg-white">
-          <div className="p-3 flex items-center gap-3">
-            <Skeleton className="h-11 w-11 rounded-full bg-slate-200" />
-            <div className="flex-1 space-y-1.5">
-              <Skeleton className="h-4 w-28 bg-slate-200" />
-              <Skeleton className="h-3 w-20 bg-slate-200" />
-            </div>
-            <div className="space-y-1.5">
-              <Skeleton className="h-4 w-12 bg-slate-200" />
-              <Skeleton className="h-3 w-10 bg-slate-200" />
+      {/* 2-column player card skeletons */}
+      <div className="grid grid-cols-2 gap-2">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="glass-card rounded-xl bg-white">
+            <div className="p-3 flex flex-col items-center text-center">
+              <Skeleton className="h-[72px] w-[72px] rounded-full bg-slate-200 mb-2" />
+              <Skeleton className="h-4 w-20 bg-slate-200 mb-1" />
+              <Skeleton className="h-4 w-16 bg-slate-200" />
+              <Skeleton className="h-3 w-14 bg-slate-200 mt-1" />
             </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   )
 }
