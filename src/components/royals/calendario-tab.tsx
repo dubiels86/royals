@@ -31,11 +31,11 @@ export default function CalendarioTab() {
     (m: MatchData) => m.homeTeam.id === ROYALS_TEAM_ID || m.awayTeam.id === ROYALS_TEAM_ID
   )
 
-  // Get unique rounds
-  const rounds = [...new Set(allGames.map(m => m.round))].sort((a, b) => a - b)
+  // Get unique rounds where Royals participate
+  const rounds = [...new Set(royalsGames.map(m => m.round))].sort((a, b) => a - b)
   const activeRound = selectedRound || rounds[0]
 
-  const filteredGames = allGames.filter(m => m.round === activeRound)
+  const filteredGames = royalsGames.filter(m => m.round === activeRound)
 
   // Count W/L for finished Royals games
   const finished = royalsGames.filter(m => m.status === 'FINISHED')
@@ -108,8 +108,6 @@ export default function CalendarioTab() {
           <div className="flex gap-2 px-1 pb-2">
             {rounds.map(round => {
               const isActive = round === activeRound
-              // Check if any game in this round is a Royals game
-              const hasRoyalsGame = allGames.some(m => m.round === round && (m.homeTeam.id === ROYALS_TEAM_ID || m.awayTeam.id === ROYALS_TEAM_ID))
               return (
                 <button
                   key={round}
@@ -123,9 +121,6 @@ export default function CalendarioTab() {
                   `}
                 >
                   <span className="relative">J{round}</span>
-                  {hasRoyalsGame && !isActive && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#C41E3A]" />
-                  )}
                 </button>
               )
             })}
